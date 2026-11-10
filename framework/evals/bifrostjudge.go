@@ -2,7 +2,6 @@ package evals
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -132,18 +131,10 @@ func buildJudgeChatRequest(req JudgeRequest) (*schemas.BifrostChatRequest, error
 	}
 	chatReq.Input = append(chatReq.Input, schemas.ChatMessage{Role: schemas.ChatMessageRoleUser, Content: &schemas.ChatMessageContent{ContentStr: &req.User}})
 	if len(req.Params) > 0 {
-		// The user's model parameters are in wire form, so they decode straight into the
-		// typed parameters, unknown ones included. Each call decodes its own copy: a
-		// provider may change a request's parameters, and calls must not share them.
-		data := req.ParamsJSON
-		if len(data) == 0 {
-			var err error
-			if data, err = providerUtils.MarshalSorted(req.Params); err != nil {
-				return nil, fmt.Errorf("invalid model parameters: %w", err)
-			}
-		}
-		params := &schemas.ChatParameters{}
-		if err := json.Unmarshal(data, params); err != nil {
+		// Each call decodes its own copy: a provider may change a request's parameters,
+		// and calls must not share them.
+		params, err := decodeChatParams(req.Params, req.ParamsJSON)
+		if err != nil {
 			return nil, fmt.Errorf("invalid model parameters: %w", err)
 		}
 		chatReq.Params = params
