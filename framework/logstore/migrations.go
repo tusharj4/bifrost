@@ -364,6 +364,7 @@ var logstoreMigrationSteps = []migrationStep{
 	{IDs: []string{"logs_add_safeguards_column"}, run: migrationAddSafeguardsColumn},
 	{IDs: []string{"add_trace_tables"}, run: migrationAddTraceTables},
 	{IDs: []string{"logs_add_trace_link_columns"}, run: migrationAddTraceLinkColumns},
+	{IDs: []string{"trace_spans_add_total_reported"}, run: migrationAddTraceSpanTotalReported},
 }
 
 // areThereAnyPendingMigrations returns true if there are any pending migrations to be applied.
@@ -6842,4 +6843,32 @@ func safeguardsColumnMigration(ctx context.Context, logger schemas.Logger) *migr
 			return dropColumnIfExists(tx, logger, &Log{}, "safeguards")
 		},
 	}
+}
+
+// migrationAddTraceSpanTotalReported adds trace_spans.total_reported, which tells a token total an
+// SDK sent from one derived from prompt plus completion, to a database that created trace_spans
+// before the column existed. A new column with a default, so it takes no long lock.
+func migrationAddTraceSpanTotalReported(ctx context.Context, db *gorm.DB, logger schemas.Logger) error {
+	migrationName := "trace_spans_add_total_reported"
+	logger.Info("[logstore] starting migration %s", migrationName)
+	defer logger.Info("[logstore] finished migration %s", migrationName)
+	opts := *migrator.DefaultOptions
+	opts.UseTransaction = true
+	m := migrator.New(db, &opts, []*migrator.Migration{{
+		ID: migrationName,
+		Migrate: func(tx *gorm.DB) error {
+			tx = tx.WithContext(ctx)
+			if err := boundDDLLockWait(tx); err != nil {
+				return err
+			}
+			return addColumnIfNotExists(tx, logger, &TraceSpan{}, "total_reported")
+		},
+		Rollback: func(tx *gorm.DB) error {
+			return dropColumnIfExists(tx.WithContext(ctx), logger, &TraceSpan{}, "total_reported")
+		},
+	}})
+	if err := m.Migrate(); err != nil {
+		return fmt.Errorf("error while running db migration %s: %w", migrationName, err)
+	}
+	return nil
 }
