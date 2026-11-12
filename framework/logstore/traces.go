@@ -193,6 +193,7 @@ type TraceLinkSnapshot struct {
 }
 
 func (s *TraceSpan) BeforeCreate(_ *gorm.DB) error {
+	s.StartTime = s.StartTime.UTC()
 	now := time.Now().UTC()
 	if s.CreatedAt.IsZero() {
 		s.CreatedAt = now
@@ -329,6 +330,7 @@ type Trace struct {
 func (Trace) TableName() string { return "traces" }
 
 func (t *Trace) BeforeCreate(_ *gorm.DB) error {
+	t.StartTime = t.StartTime.UTC()
 	now := time.Now().UTC()
 	if t.CreatedAt.IsZero() {
 		t.CreatedAt = now
@@ -460,6 +462,7 @@ type DirtyTrace struct {
 
 // TraceStore is the storage surface of the Tracing feature. Every LogStore implements it.
 type TraceStore interface {
+	TraceReadStore
 	BatchCreateTraceSpanParts(ctx context.Context, parts []*TraceSpanPart) (int, error)
 	ListTraceSpanParts(ctx context.Context, projectID, traceID, spanID string) ([]*TraceSpanPart, error)
 	ListTraceSpanPartsForSpans(ctx context.Context, projectID, traceID string, spanIDs []string) ([]*TraceSpanPart, error)
