@@ -36,6 +36,7 @@ type ConfigStore interface {
 	GetTraceProject(ctx context.Context, id string) (*tables.TableTraceProject, error)
 	GetTraceProjectByName(ctx context.Context, name string) (*tables.TableTraceProject, error)
 	CreateTraceProject(ctx context.Context, project *tables.TableTraceProject) error
+	GetTracingKey(ctx context.Context, id string) (*tables.TableTracingKey, error)
 	GetTracingKeyByHash(ctx context.Context, hash string) (*tables.TableTracingKey, error)
 	TouchTracingKey(ctx context.Context, id string, at time.Time) error
 	GrantTracingKeyProject(ctx context.Context, keyID, projectID string) error
@@ -57,6 +58,8 @@ type Config struct {
 	RetentionDays func() int
 	// ContentLoggingDisabled reports the global content switch. When on, no span content is stored.
 	ContentLoggingDisabled func() bool
+	// Pricer estimates the cost of spans whose SDK sent none. Nil leaves them unpriced.
+	Pricer Pricer
 }
 
 func (c Config) withDefaults() Config {
@@ -110,6 +113,7 @@ type Service struct {
 	cfg    Config
 	logger schemas.Logger
 	hooks  []SpanHook
+	pricer Pricer
 
 	requests chan *commitRequest
 	done     chan struct{}
@@ -120,12 +124,16 @@ type Service struct {
 	queueMu sync.RWMutex
 	closed  bool
 
-	mu       sync.Mutex
-	keys     map[string]cachedKey  // by key hash
-	masks    map[string]cachedMask // by project id
-	projects map[string]cachedProject
-	rates    map[string]*rateWindow // by key id
-	touched  map[string]time.Time   // by key id
+	mu sync.Mutex
+	// spanWriteMu serializes the fold commit with enrichment writes. See write and updateEnrichment.
+	spanWriteMu sync.Mutex
+	keys        map[string]cachedKey  // by key hash
+	masks       map[string]cachedMask // by project id
+	projects    map[string]cachedProject
+	rates       map[string]*rateWindow // by key id
+	touched     map[string]time.Time   // by key id
+	// retries schedules another look at traces whose calls are not all linked yet.
+	retries map[logstore.TraceKey]matchRetry
 }
 
 type cachedKey struct {
@@ -146,6 +154,12 @@ type cachedMask struct {
 type compiledMask struct {
 	pattern     *regexp.Regexp
 	replacement string
+}
+
+type matchRetry struct {
+	attempt int
+	at      time.Time
+	final   bool // the last refresh after every link was final, not a retry for an unlinked call
 }
 
 type rateWindow struct {
@@ -172,10 +186,10 @@ const (
 // NewService builds the ingest service and starts its committer and rollup worker.
 func NewService(store logstore.TraceStore, config ConfigStore, cfg Config, logger schemas.Logger) *Service {
 	s := &Service{
-		store: store, config: config, cfg: cfg.withDefaults(), logger: logger,
+		store: store, config: config, cfg: cfg.withDefaults(), logger: logger, pricer: cfg.Pricer,
 		requests: make(chan *commitRequest, 1024), done: make(chan struct{}),
 		keys: make(map[string]cachedKey), masks: make(map[string]cachedMask), projects: make(map[string]cachedProject),
-		rates: make(map[string]*rateWindow), touched: make(map[string]time.Time),
+		rates: make(map[string]*rateWindow), touched: make(map[string]time.Time), retries: make(map[logstore.TraceKey]matchRetry),
 	}
 	s.wg.Add(2)
 	go s.commitLoop()
@@ -558,6 +572,9 @@ type spanRef struct {
 
 // write stores a batch: the parts first, then every span they touch, refolded.
 func (s *Service) write(ctx context.Context, batch []*commitRequest) error {
+	// Enrichment patches spans this commit may also write; see updateEnrichment.
+	s.spanWriteMu.Lock()
+	defer s.spanWriteMu.Unlock()
 	var parts []*logstore.TraceSpanPart
 	fresh := make(map[spanRef][]*SpanPart)
 	meta := make(map[spanRef]*commitRequest)
@@ -701,23 +718,128 @@ func (s *Service) rollupLoop() {
 	}
 }
 
-// FlushRollups rebuilds the rollup of every trace waiting for one.
+// FlushRollups links, prices and rolls up every trace waiting for it. A trace that fails stays
+// queued and does not hold up the others: it goes to the back of the queue and is not listed again
+// in this flush. The errors are returned together once every other trace has been processed.
 func (s *Service) FlushRollups(ctx context.Context) error {
+	if err := s.requeueDueRetries(ctx, time.Now()); err != nil {
+		return err
+	}
+	var failed map[logstore.TraceKey]struct{}
+	var errs []error
 	for {
 		dirty, err := s.store.ListDirtyTraces(ctx, 200)
 		if err != nil {
-			return err
+			return errors.Join(append(errs, err)...)
 		}
+		progressed := false
 		for _, trace := range dirty {
-			if _, err := s.store.RecomputeTraceRollup(ctx, trace.ProjectID, trace.TraceID); err != nil {
-				return err
+			if _, seen := failed[trace.TraceKey]; seen {
+				continue
 			}
-			if err := s.store.ClearTraceDirty(ctx, trace); err != nil {
-				return err
+			if err := s.flushTrace(ctx, trace); err != nil {
+				if failed == nil {
+					failed = make(map[logstore.TraceKey]struct{})
+				}
+				failed[trace.TraceKey] = struct{}{}
+				errs = append(errs, err)
+				s.requeueFailedTrace(ctx, trace.TraceKey)
+				continue
 			}
+			progressed = true
 		}
-		if len(dirty) < 200 {
-			return nil
+		// A listing of only traces that already failed in this flush means the rest are done.
+		if len(dirty) < 200 || !progressed {
+			return errors.Join(errs...)
 		}
 	}
+}
+
+// flushTrace links, prices and rolls up one trace and takes it off the queue.
+func (s *Service) flushTrace(ctx context.Context, trace logstore.DirtyTrace) error {
+	retry, err := s.enrichTrace(ctx, trace.TraceKey)
+	if err != nil {
+		return err
+	}
+	if _, err := s.store.RecomputeTraceRollup(ctx, trace.ProjectID, trace.TraceID); err != nil {
+		return err
+	}
+	if err := s.store.ClearTraceDirty(ctx, trace); err != nil {
+		return err
+	}
+	s.scheduleRetry(trace.TraceKey, retry)
+	return nil
+}
+
+// requeueFailedTrace moves a trace that failed to the back of the queue, so a run of failing traces
+// cannot fill every listing, and drops its retry booking: the queued mark is what brings it back,
+// and it survives a restart. If the move fails, the trace keeps the mark it had.
+func (s *Service) requeueFailedTrace(ctx context.Context, key logstore.TraceKey) {
+	s.mu.Lock()
+	delete(s.retries, key)
+	s.mu.Unlock()
+	if err := s.store.MarkTracesDirty(ctx, []logstore.TraceKey{key}); err != nil && s.logger != nil {
+		s.logger.Warn("traceingest: failed to requeue trace %s: %v", key.TraceID, err)
+	}
+}
+
+// scheduleRetry books the next look at a trace, or forgets it once every call is linked or the
+// retries are used up.
+func (s *Service) scheduleRetry(key logstore.TraceKey, retry bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current, scheduled := s.retries[key]
+	now := time.Now()
+	if !retry {
+		// Every link is final. One last pass still comes, after the longest delay, to refresh the
+		// snapshots: the gateway can fill in a cost after a row is final (a pricing recalculation).
+		// After that pass the trace is forgotten. The entry is one small value per trace for at most
+		// the longest delay.
+		if scheduled && current.final {
+			if !current.at.IsZero() {
+				// The last pass has not fired yet (requeueDueRetries clears the time when it does): a
+				// pass for a new part does not consume it, even one that ends after it was due.
+				return
+			}
+			delete(s.retries, key)
+			return
+		}
+		final := len(matchRetryDelays)
+		s.retries[key] = matchRetry{attempt: final, at: now.Add(matchRetryDelays[final-1]), final: true}
+		return
+	}
+	if scheduled && current.final {
+		// A call that is not linked yet arrived while the last refresh was booked. It gets the
+		// retry schedule from the start, never later than the refresh that was already due.
+		at := now.Add(matchRetryDelays[0])
+		if current.at.After(now) && current.at.Before(at) {
+			at = current.at
+		}
+		s.retries[key] = matchRetry{attempt: 1, at: at}
+		return
+	}
+	if scheduled && current.at.After(now) {
+		return // already booked: a new part of the trace does not restart the schedule
+	}
+	if current.attempt >= len(matchRetryDelays) {
+		delete(s.retries, key)
+		return
+	}
+	s.retries[key] = matchRetry{attempt: current.attempt + 1, at: now.Add(matchRetryDelays[current.attempt])}
+}
+
+// requeueDueRetries marks the traces whose retry time has come.
+func (s *Service) requeueDueRetries(ctx context.Context, now time.Time) error {
+	var due []logstore.TraceKey
+	s.mu.Lock()
+	for key, retry := range s.retries {
+		if !retry.at.After(now) {
+			due = append(due, key)
+			// The booked pass has fired: the pass it causes may settle the entry.
+			retry.at = time.Time{}
+			s.retries[key] = retry
+		}
+	}
+	s.mu.Unlock()
+	return s.store.MarkTracesDirty(ctx, due)
 }
