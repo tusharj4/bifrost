@@ -29,6 +29,8 @@ var (
 	ErrBatchOverRateLimit = errors.New("request holds more spans than the per-second span cap")
 	// ErrClosed is returned once the service has been closed.
 	ErrClosed = errors.New("trace ingest is closed")
+	// ErrProjectNotFound is returned by FindProject when the request names no existing project.
+	ErrProjectNotFound = errors.New("trace project does not exist")
 )
 
 // ConfigStore is the part of the config store the ingest path reads and writes.
@@ -309,6 +311,16 @@ func (s *Service) touch(keyID string, now time.Time) {
 // principal's default project. A name that does not exist is created when the principal may create
 // projects, which is how the Braintrust and Langfuse SDKs register a project on first use.
 func (s *Service) ResolveProject(ctx context.Context, principal *Principal, ref string) (*tables.TableTraceProject, error) {
+	return s.resolveProject(ctx, principal, ref, true)
+}
+
+// FindProject is ResolveProject for a read: it creates nothing and binds the key to nothing, and a
+// project that does not exist is ErrProjectNotFound.
+func (s *Service) FindProject(ctx context.Context, principal *Principal, ref string) (*tables.TableTraceProject, error) {
+	return s.resolveProject(ctx, principal, ref, false)
+}
+
+func (s *Service) resolveProject(ctx context.Context, principal *Principal, ref string, create bool) (*tables.TableTraceProject, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
 		ref = principal.DefaultProjectID
@@ -333,6 +345,9 @@ func (s *Service) ResolveProject(ctx context.Context, principal *Principal, ref 
 			project, err = s.config.GetTraceProjectByName(ctx, ref)
 		}
 		if errors.Is(err, configstore.ErrNotFound) {
+			if !create {
+				return nil, fmt.Errorf("%w: %q", ErrProjectNotFound, ref)
+			}
 			return s.createProject(ctx, principal, ref)
 		}
 		if err != nil {

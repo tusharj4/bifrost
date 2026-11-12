@@ -4,9 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -24,7 +26,7 @@ const (
 	// several SDKs treat "traces" as a path segment of their own and rewrite URLs that contain it.
 	tracingPrefix = "/tracing"
 	// traceUploadWindow is how long an upload URL handed to an SDK stays usable.
-	traceUploadWindow = 15 * time.Minute
+	traceUploadWindow = logstore.TraceUploadWindow
 	// traceUploadMaxBytes caps one uploaded file.
 	traceUploadMaxBytes = 25 << 20
 )
@@ -108,6 +110,8 @@ func (h *TraceIngestHandler) fail(ctx *fasthttp.RequestCtx, err error) {
 		SendError(ctx, fasthttp.StatusUnauthorized, "A valid tracing key is required. Create one under Observability > Tracing.")
 	case errors.Is(err, traceingest.ErrForbidden):
 		SendError(ctx, fasthttp.StatusForbidden, err.Error())
+	case errors.Is(err, traceingest.ErrProjectNotFound):
+		SendError(ctx, fasthttp.StatusNotFound, err.Error())
 	case errors.Is(err, traceingest.ErrBatchOverRateLimit):
 		SendError(ctx, fasthttp.StatusRequestEntityTooLarge, err.Error())
 	case errors.Is(err, traceingest.ErrRateLimited):
@@ -165,22 +169,40 @@ func (h *TraceIngestHandler) newUpload(ctx *fasthttp.RequestCtx, project *tables
 	if !store.TraceUploadsAvailable() {
 		return nil, "", logstore.ErrTraceUploadsUnavailable
 	}
+	// A random id is the credential itself. An id derived from the content (a Braintrust attachment
+	// key, a Langfuse media hash) can be computed by others, so its URL also carries a random token.
+	token := ""
 	if id == "" {
 		raw := make([]byte, 24)
 		if _, err := rand.Read(raw); err != nil {
 			return nil, "", err
 		}
 		id = hex.EncodeToString(raw)
+	} else {
+		raw := make([]byte, 16)
+		if _, err := rand.Read(raw); err != nil {
+			return nil, "", err
+		}
+		token = hex.EncodeToString(raw)
 	}
 	// An upload is kept as long as the project's spans: its own retention, else the global one.
 	upload := &logstore.TraceUpload{ID: id, ProjectID: project.ID, Source: source, ContentType: contentType, Filename: filename, Status: logstore.TraceUploadStatusPending,
-		ExpiresAt: h.service.Expiry(project, time.Now().UTC())}
+		Token: token, ExpiresAt: h.service.Expiry(project, time.Now().UTC())}
 	storeCtx, cancel := ingestContext()
 	defer cancel()
 	if err := store.CreateTraceUpload(storeCtx, upload); err != nil {
 		return nil, "", err
 	}
-	return upload, h.publicBaseURL(ctx) + tracingPrefix + "/uploads/" + id, nil
+	// The store keeps an upload with this id that it did not refresh: another project's is refused,
+	// and a finished one keeps its token, so its URL answers a repeated PUT without rewriting it.
+	if upload.ProjectID != project.ID {
+		return nil, "", fmt.Errorf("%w: the upload belongs to another project", traceingest.ErrForbidden)
+	}
+	uploadURL := h.publicBaseURL(ctx) + tracingPrefix + "/uploads/" + id
+	if upload.Token != "" {
+		uploadURL += "?token=" + upload.Token
+	}
+	return upload, uploadURL, nil
 }
 
 // receiveUpload stores the bytes of an upload an SDK was handed a URL for. The URL is the
@@ -191,7 +213,15 @@ func (h *TraceIngestHandler) receiveUpload(ctx *fasthttp.RequestCtx) {
 	storeCtx, cancel := ingestContext()
 	defer cancel()
 	upload, err := store.FindTraceUpload(storeCtx, id)
-	if err != nil || upload.Status != logstore.TraceUploadStatusPending || time.Since(upload.CreatedAt) > traceUploadWindow {
+	tokenMatches := err == nil && subtle.ConstantTimeCompare([]byte(upload.Token), ctx.QueryArgs().Peek("token")) == 1
+	// A finished upload whose URL was issued again answers success and keeps its bytes, so an SDK
+	// that lost the first answer can finish. Only a derived id carries a token.
+	if err == nil && upload.Status == logstore.TraceUploadStatusDone && upload.Token != "" && tokenMatches {
+		SendJSON(ctx, map[string]any{"id": id, "status": logstore.TraceUploadStatusDone})
+		return
+	}
+	if err != nil || upload.Status != logstore.TraceUploadStatusPending || time.Since(upload.CreatedAt) > traceUploadWindow ||
+		(upload.Token != "" && !tokenMatches) {
 		SendError(ctx, fasthttp.StatusNotFound, "upload not found or no longer open")
 		return
 	}
