@@ -168,3 +168,11 @@ func TestEvalsQueueDoesNotFallBackToMemoryWithALogStore(t *testing.T) {
 	assert.Nil(t, q, "no in-memory queue next to a shared execution store")
 	assert.False(t, forgets)
 }
+
+// Shutting the evals runtime down clears EvalsService, so nothing submits to a closed runner,
+// also when a later setup fails to start a new one.
+func TestShutdownEvalsClearsTheEvalsService(t *testing.T) {
+	s := &BifrostHTTPServer{EvalsService: evals.NewService(nil, nil, nil)}
+	s.shutdownEvals()
+	assert.Nil(t, s.EvalsService)
+}
