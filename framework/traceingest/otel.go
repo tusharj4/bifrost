@@ -107,16 +107,41 @@ func MapOTelSpan(span *OTelSpan) *SpanPart {
 		}
 		part.linksKey = structuredKey(part.Attributes, "links")
 		part.Attributes[part.linksKey] = links
-		// A link's attributes follow the span's rule: a key the mapping reads as content is content.
+		// A link's attributes follow the span's rule: a key the mapping reads as content is content,
+		// whether or not the span itself holds that key.
 		for _, link := range span.Links {
-			for key := range link.Attributes {
-				if attrs.isSpare(key) && !slices.Contains(part.linkContentKeys, key) {
+			for _, key := range linkContentKeys(link.Attributes) {
+				if !slices.Contains(part.linkContentKeys, key) {
 					part.linkContentKeys = append(part.linkContentKeys, key)
 				}
 			}
 		}
 	}
 	return part
+}
+
+// linkContentKeys returns the keys of a link's attributes that the mapping reads as content. It
+// runs the mapping over the attributes as if they were a span's, with every candidate key recorded.
+func linkContentKeys(values map[string]any) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	linkAttrs := attributes(values)
+	linkAttrs.allCandidates = true
+	scratch := &SpanPart{Attributes: make(map[string]any)}
+	mapLangfuse(scratch, linkAttrs)
+	mapOpenInference(scratch, linkAttrs)
+	mapGenAI(scratch, linkAttrs, nil)
+	mapTraceloop(scratch, linkAttrs)
+	mapVercelAI(scratch, linkAttrs)
+	mapMLflow(scratch, linkAttrs)
+	var keys []string
+	for key := range values {
+		if linkAttrs.isSpare(key) {
+			keys = append(keys, key)
+		}
+	}
+	return keys
 }
 
 // structuredKey is the attribute name a structured part of the span (its resource, events or links)
@@ -142,16 +167,28 @@ type attrs struct {
 	// filled. They stay in Attributes, and are dropped with the rest of the content when it is hidden.
 	spare         []string
 	sparePrefixes []string
+	// allCandidates records every key the mapping reads as content, held or not. It is set only
+	// when classifying the attributes of a span link, which are not mapped into any field.
+	allCandidates bool
 }
 
 // fill sets dst from the first of keys that holds a value, when dst is still empty. Only a key
 // that fills dst is consumed: a fallback that is not needed stays in Attributes as received. Every
-// key is recorded as content, so one left unused is hidden and masked with the rest.
+// other key the span holds is recorded as content, so one left unused is hidden and masked with the
+// rest. A key the span does not hold is not recorded, so a span without these keys allocates nothing.
 func (a *attrs) fill(dst *any, keys ...string) {
 	if *dst == nil {
 		*dst = a.content(keys...)
 	}
-	a.spare = append(a.spare, keys...)
+	if a.allCandidates {
+		a.spare = append(a.spare, keys...)
+		return
+	}
+	for _, key := range keys {
+		if _, ok := a.values[key]; ok && !a.consumed(key) {
+			a.spare = append(a.spare, key)
+		}
+	}
 }
 
 // fillFamily is fill for an indexed family of keys.
@@ -159,7 +196,16 @@ func (a *attrs) fillFamily(dst *any, prefix string) {
 	if *dst == nil {
 		*dst = a.family(prefix)
 	}
-	a.sparePrefixes = append(a.sparePrefixes, prefix+".")
+	if a.allCandidates {
+		a.sparePrefixes = append(a.sparePrefixes, prefix)
+		return
+	}
+	for key := range a.values {
+		if inFamily(key, prefix) && !a.consumed(key) {
+			a.sparePrefixes = append(a.sparePrefixes, prefix)
+			return
+		}
+	}
 }
 
 // isSpare reports whether key is a content attribute kept unused.
@@ -168,7 +214,7 @@ func (a *attrs) isSpare(key string) bool {
 		return true
 	}
 	for _, prefix := range a.sparePrefixes {
-		if strings.HasPrefix(key, prefix) {
+		if inFamily(key, prefix) {
 			return true
 		}
 	}
@@ -176,7 +222,7 @@ func (a *attrs) isSpare(key string) bool {
 }
 
 func attributes(values map[string]any) *attrs {
-	return &attrs{values: values, used: make(map[string]struct{})}
+	return &attrs{values: values, used: make(map[string]struct{}), usedPrefixes: make([]string, 0, 4)}
 }
 
 func (a *attrs) consumed(key string) bool {
@@ -184,11 +230,27 @@ func (a *attrs) consumed(key string) bool {
 		return true
 	}
 	for _, prefix := range a.usedPrefixes {
-		if strings.HasPrefix(key, prefix) {
+		if inFamily(key, prefix) {
 			return true
 		}
 	}
 	return false
+}
+
+// inFamily reports whether key is prefix followed by a dot and more: a member of the flattened
+// family the prefix names. It compares in place, so no "prefix." string is built per call.
+func inFamily(key, prefix string) bool {
+	return len(key) > len(prefix) && key[len(prefix)] == '.' && strings.HasPrefix(key, prefix)
+}
+
+// decodeAny is decodeValue for a value already held as any: a string that is a JSON object or array
+// is decoded, and anything else is returned as it is, without boxing the string a second time.
+func decodeAny(value any) any {
+	text, isString := value.(string)
+	if !isString || !looksLikeJSON(text) {
+		return value
+	}
+	return decodeValue(text)
 }
 
 func (a *attrs) has(key string) bool {
@@ -247,10 +309,7 @@ func (a *attrs) content(keys ...string) any {
 			continue
 		}
 		a.used[key] = struct{}{}
-		if text, isString := value.(string); isString {
-			return decodeValue(text)
-		}
-		return value
+		return decodeAny(value)
 	}
 	return nil
 }
@@ -262,7 +321,7 @@ func (a *attrs) object(key string) map[string]any {
 		return v
 	case string:
 		var decoded map[string]any
-		if sonic.Unmarshal([]byte(v), &decoded) == nil {
+		if sonic.UnmarshalString(v, &decoded) == nil {
 			return decoded
 		}
 	}
@@ -273,7 +332,7 @@ func (a *attrs) object(key string) map[string]any {
 // "p.0.message.role" and "p.0.message.content" become [{"message":{"role":..,"content":..}}].
 // It marks the whole family folded. nil when no key has the prefix.
 func (a *attrs) family(prefix string) any {
-	return a.familyOf(prefix, decodeValue)
+	return a.familyOf(prefix, decodeAny)
 }
 
 // metadataFamily is family for Langfuse metadata. Langfuse v5 SDKs JSON-encode each metadata value,
@@ -281,36 +340,35 @@ func (a *attrs) family(prefix string) any {
 // the attribute's own text is: a string inside an object it held is the user's value and keeps its
 // quotes. A bare "123" from an older SDK stays the string it was sent as.
 func (a *attrs) metadataFamily(prefix string) any {
-	return a.familyOf(prefix, func(text string) any {
-		if len(text) >= 2 && text[0] == '"' {
+	return a.familyOf(prefix, func(value any) any {
+		if text, isString := value.(string); isString && len(text) >= 2 && text[0] == '"' {
 			var decoded string
 			if err := sonic.UnmarshalString(text, &decoded); err == nil {
 				return decoded
 			}
 		}
-		return decodeValue(text)
+		return decodeAny(value)
 	})
 }
 
-// familyOf builds the nested value of a dotted-key family, reading each string attribute with leaf.
-func (a *attrs) familyOf(prefix string, leaf func(string) any) any {
-	root := make(map[string]any)
-	found := false
+// familyOf builds the nested value of a dotted-key family, reading each attribute value with leaf.
+func (a *attrs) familyOf(prefix string, leaf func(any) any) any {
+	// Most spans hold no key of a given family, so nothing is allocated until one is found.
+	var root map[string]any
 	for key, value := range a.values {
-		rest, ok := strings.CutPrefix(key, prefix+".")
-		if !ok {
+		if !inFamily(key, prefix) {
 			continue
 		}
-		found = true
+		if root == nil {
+			root = make(map[string]any)
+		}
 		node := root
-		segments := strings.Split(rest, ".")
-		for i, segment := range segments {
-			if i == len(segments)-1 {
-				if text, isString := value.(string); isString {
-					node[segment] = leaf(text)
-				} else {
-					node[segment] = value
-				}
+		// Walk the dotted path segment by segment. Cut does not allocate, where Split built a
+		// slice for every key.
+		for rest := key[len(prefix)+1:]; ; {
+			segment, tail, more := strings.Cut(rest, ".")
+			if !more {
+				node[segment] = leaf(value)
 				break
 			}
 			next, isMap := node[segment].(map[string]any)
@@ -318,13 +376,13 @@ func (a *attrs) familyOf(prefix string, leaf func(string) any) any {
 				next = make(map[string]any)
 				node[segment] = next
 			}
-			node = next
+			node, rest = next, tail
 		}
 	}
-	if !found {
+	if root == nil {
 		return nil
 	}
-	a.usedPrefixes = append(a.usedPrefixes, prefix+".")
+	a.usedPrefixes = append(a.usedPrefixes, prefix)
 	return listify(root)
 }
 
@@ -337,18 +395,38 @@ func listify(value any) any {
 	for key, child := range node {
 		node[key] = listify(child)
 	}
+	// A map is a list only when every key is an index. Most are not ("role", "content"), so the keys
+	// are checked before anything is allocated: Atoi on a name allocates an error each time.
+	if len(node) == 0 {
+		return node
+	}
+	for key := range node {
+		if !isIndex(key) {
+			return node
+		}
+	}
 	list := make([]any, len(node))
 	for key, child := range node {
 		index, err := strconv.Atoi(key)
-		if err != nil || index < 0 || index >= len(node) {
+		if err != nil || index >= len(node) {
 			return node
 		}
 		list[index] = child
 	}
-	if len(node) == 0 {
-		return node
-	}
 	return list
+}
+
+// isIndex reports whether key is a non-negative decimal number with no sign.
+func isIndex(key string) bool {
+	if key == "" || len(key) > 9 {
+		return false
+	}
+	for i := 0; i < len(key); i++ {
+		if key[i] < '0' || key[i] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func setIfEmpty(dst *string, value string) {

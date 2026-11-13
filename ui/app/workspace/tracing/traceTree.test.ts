@@ -5,6 +5,7 @@ import {
 	buildTraceTree,
 	paginationForSort,
 	rowIndent,
+	shouldPollTrace,
 	spanAttachments,
 	spanUsage,
 	storedPageSize,
@@ -382,5 +383,28 @@ describe("buildThread attachments", () => {
 		});
 		const [reply] = buildThread([call]);
 		expect(reply.text).toBe("config:\n  a:  1\nfile here\n\nend");
+	});
+});
+
+describe("shouldPollTrace", () => {
+	const now = Date.UTC(2026, 10, 12, 10, 10, 0);
+	const iso = (msAgo: number) => new Date(now - msAgo).toISOString();
+	it("polls a trace that is loading, still arriving, or changed in the last two minutes", () => {
+		expect(shouldPollTrace(undefined, now)).toBe(true);
+		expect(shouldPollTrace({ in_progress: true, updated_at: iso(3_600_000) }, now)).toBe(true);
+		expect(shouldPollTrace({ in_progress: false, updated_at: iso(30_000) }, now)).toBe(true);
+	});
+	it("stops polling a finished trace that has settled", () => {
+		expect(shouldPollTrace({ in_progress: false, updated_at: iso(121_000) }, now)).toBe(false);
+		expect(shouldPollTrace({ in_progress: false }, now)).toBe(false);
+	});
+	it("measures a trace's age on the gateway's clock, not the browser's", () => {
+		// The browser runs three minutes ahead of the gateway, which changed the trace a second ago.
+		const ahead = 180_000;
+		const changed = { in_progress: false, updated_at: iso(1_000) };
+		expect(shouldPollTrace(changed, now + ahead, -ahead)).toBe(true);
+		expect(shouldPollTrace({ in_progress: false, updated_at: iso(121_000) }, now + ahead, -ahead)).toBe(false);
+		// A browser behind the gateway still stops polling a settled trace.
+		expect(shouldPollTrace({ in_progress: false, updated_at: iso(121_000) }, now - ahead, ahead)).toBe(false);
 	});
 });
