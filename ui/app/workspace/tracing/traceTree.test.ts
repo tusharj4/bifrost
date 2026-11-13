@@ -1,6 +1,15 @@
 import type { TraceSpan } from "@/lib/types/traces";
 import { describe, expect, it } from "vitest";
-import { buildThread, buildTraceTree, paginationForSort, spanUsage, storedPageSize } from "./traceTree";
+import {
+	buildThread,
+	buildTraceTree,
+	paginationForSort,
+	rowIndent,
+	spanUsage,
+	storedPageSize,
+	TIMELINE_MAX_INDENT_DEPTH,
+	TREE_INDENT_PX,
+} from "./traceTree";
 
 function span(
 	id: string,
@@ -175,5 +184,18 @@ describe("list paging", () => {
 
 	it("starts a new sort from the first row", () => {
 		expect(paginationForSort(page, "cost", false)).toEqual({ limit: 100, offset: 0, sort_by: "cost", order: "asc" });
+	});
+});
+
+describe("rowIndent", () => {
+	it("indents every level in the span list", () => {
+		expect(rowIndent(0, false)).toBe(0);
+		expect(rowIndent(10, false)).toBe(10 * TREE_INDENT_PX);
+	});
+
+	it("caps the timeline indent so deep rows keep the bar track inside the pane", () => {
+		expect(rowIndent(3, true)).toBe(3 * TREE_INDENT_PX);
+		expect(rowIndent(TIMELINE_MAX_INDENT_DEPTH, true)).toBe(TIMELINE_MAX_INDENT_DEPTH * TREE_INDENT_PX);
+		expect(rowIndent(10, true)).toBe(TIMELINE_MAX_INDENT_DEPTH * TREE_INDENT_PX);
 	});
 });
