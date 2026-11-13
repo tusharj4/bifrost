@@ -259,3 +259,11 @@ export const TIMELINE_MAX_INDENT_DEPTH = 6;
 export function rowIndent(depth: number, timeline: boolean): number {
 	return (timeline ? Math.min(depth, TIMELINE_MAX_INDENT_DEPTH) : depth) * TREE_INDENT_PX;
 }
+
+/** How a trace's cost reads: every call priced, some priced (the amount covers only those), or none priced. */
+export type TraceCostState = "priced" | "partial" | "unpriced";
+
+export function traceCostState(trace: { cost?: number; unpriced_span_count: number }): TraceCostState {
+	if (trace.unpriced_span_count === 0) return "priced";
+	return trace.cost ? "partial" : "unpriced";
+}
