@@ -116,6 +116,7 @@ type Service struct {
 	logger schemas.Logger
 	hooks  []SpanHook
 	pricer Pricer
+	evals  *evaluations
 
 	requests chan *commitRequest
 	done     chan struct{}
@@ -360,6 +361,25 @@ func (s *Service) resolveProject(ctx context.Context, principal *Principal, ref 
 	if !principal.allows(project.ID) {
 		return nil, ErrForbidden
 	}
+	return project, nil
+}
+
+// cachedProject loads a project by id through the short-lived project cache.
+func (s *Service) cachedProject(ctx context.Context, id string) (*tables.TableTraceProject, error) {
+	now := time.Now()
+	s.mu.Lock()
+	cached, ok := s.projects[id]
+	s.mu.Unlock()
+	if ok && now.Before(cached.expires) {
+		return cached.project, nil
+	}
+	project, err := s.config.GetTraceProject(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.projects[id] = cachedProject{project: project, expires: now.Add(projectCacheTTL)}
+	s.mu.Unlock()
 	return project, nil
 }
 
@@ -849,12 +869,14 @@ func (s *Service) flushTrace(ctx context.Context, trace logstore.DirtyTrace) err
 	if err != nil {
 		return err
 	}
-	if _, err := s.store.RecomputeTraceRollup(ctx, trace.ProjectID, trace.TraceID); err != nil {
+	rolled, err := s.store.RecomputeTraceRollup(ctx, trace.ProjectID, trace.TraceID)
+	if err != nil {
 		return err
 	}
 	if err := s.store.ClearTraceDirty(ctx, trace); err != nil {
 		return err
 	}
+	s.evaluateTrace(ctx, rolled)
 	s.scheduleRetry(trace.TraceKey, retry)
 	return nil
 }
