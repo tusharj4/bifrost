@@ -88,7 +88,7 @@ export default function TracingPage() {
 		() => setWindowEnd(Date.now()),
 		[url.range, url.view, url.search, url.status, url.session_id, url.trace_id, url.project_ids, url.models, url.kinds, url.environments],
 	);
-	const rangeSeconds = RANGES[url.range] ?? RANGES["24h"];
+	const rangeSeconds = Object.hasOwn(RANGES, url.range) ? RANGES[url.range] : RANGES["24h"];
 	const zoomed = url.start_time !== null && url.end_time !== null;
 	const startSeconds = zoomed ? (url.start_time as number) : Math.floor((windowEnd - rangeSeconds * 1000) / 1000);
 	const endSeconds = zoomed ? (url.end_time as number) : Math.floor((windowEnd + 60_000) / 1000);
@@ -149,7 +149,6 @@ export default function TracingPage() {
 		session_id: url.session_id,
 		trace_id: url.trace_id,
 	};
-	const [viewerProject, setViewerProject] = useState<string | null>(null);
 	const traceColumns = useMemo(() => createTraceColumns(t, projects), [t, projects]);
 	const spanColumns = useMemo(() => createSpanColumns(t), [t]);
 	const sessionColumns = useMemo(() => createSessionColumns(t), [t]);
@@ -207,9 +206,14 @@ export default function TracingPage() {
 	const navigate = (direction: "prev" | "next") => {
 		const target = navigable[position + (direction === "prev" ? -1 : 1)];
 		if (!target) return;
-		setViewerProject(target.project);
-		setUrl({ trace: target.trace, span: target.span });
+		setUrl({ project: target.project, trace: target.trace, span: target.span });
 	};
+	// A link with a trace and no project (older links, hand-edited URLs) finds the project by trace id.
+	// It is asked again as the lists are, so a trace whose rollup is not built yet opens once it is.
+	const traceProject = useGetTracesQuery(
+		{ filters: { trace_id: url.trace }, pagination: { limit: 1, offset: 0 } },
+		{ skip: !url.trace || !!url.project, ...live },
+	);
 	const linkedProject = useMemo(
 		() => projects.find((project) => project.id === url.project || project.name === url.project)?.id ?? url.project,
 		[projects, url.project],
@@ -391,8 +395,7 @@ export default function TracingPage() {
 							onPaginationChange={onPaginationChange}
 							onRefresh={refresh}
 							onRowClick={(trace) => {
-								setViewerProject(trace.project_id);
-								setUrl({ trace: trace.trace_id, span: "" });
+								setUrl({ project: trace.project_id, trace: trace.trace_id, span: "" });
 							}}
 							{...tableProps(traceConfig)}
 						/>
@@ -413,8 +416,7 @@ export default function TracingPage() {
 							onPaginationChange={onPaginationChange}
 							onRefresh={refresh}
 							onRowClick={(span) => {
-								setViewerProject(span.project_id);
-								setUrl({ trace: span.trace_id, span: span.span_id });
+								setUrl({ project: span.project_id, trace: span.trace_id, span: span.span_id });
 							}}
 							{...tableProps(spanConfig)}
 						/>
@@ -480,14 +482,13 @@ export default function TracingPage() {
 			</div>
 
 			<TraceViewer
-				projectId={url.trace ? viewerProject || linkedProject || url.project_ids[0] || null : null}
+				projectId={url.trace ? linkedProject || traceProject.data?.traces?.[0]?.project_id || null : null}
 				traceId={url.trace || null}
 				initialSpanId={url.span || null}
 				hasPrev={position > 0}
 				hasNext={position !== -1 && position < navigable.length - 1}
 				onNavigate={navigate}
 				onClose={() => {
-					setViewerProject(null);
 					setUrl({ trace: "", span: "", project: "" });
 				}}
 				renderSpanExtras={renderTraceSpanExtras}
