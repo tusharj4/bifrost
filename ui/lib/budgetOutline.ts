@@ -26,6 +26,8 @@ const SHORT_PERIOD: Record<string, string> = {
 	"1M": "mo",
 	"1Q": "qtr",
 	"1Y": "yr",
+	// Last key so periodRank orders a never-resetting budget after every window.
+	never: "lifetime",
 };
 
 export function shortPeriod(duration?: string | null): string {

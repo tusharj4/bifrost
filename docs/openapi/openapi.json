@@ -64445,7 +64445,8 @@
                                           "1w",
                                           "1M",
                                           "1Q",
-                                          "1Y"
+                                          "1Y",
+                                          "never"
                                         ],
                                         "description": "Reset duration for a budget."
                                       },
@@ -64496,7 +64497,8 @@
                                         "1d",
                                         "1w",
                                         "1M",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a rate limit."
                                     },
@@ -64511,7 +64513,8 @@
                                         "1d",
                                         "1w",
                                         "1M",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a rate limit."
                                     },
@@ -64553,7 +64556,8 @@
                                     "1w",
                                     "1M",
                                     "1Q",
-                                    "1Y"
+                                    "1Y",
+                                    "never"
                                   ],
                                   "description": "Reset duration for a budget."
                                 },
@@ -64604,7 +64608,8 @@
                                   "1d",
                                   "1w",
                                   "1M",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a rate limit."
                               },
@@ -64619,7 +64624,8 @@
                                   "1d",
                                   "1w",
                                   "1M",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a rate limit."
                               },
@@ -64962,7 +64968,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -65013,7 +65020,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -65028,7 +65036,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -65070,7 +65079,8 @@
                             "1w",
                             "1M",
                             "1Q",
-                            "1Y"
+                            "1Y",
+                            "never"
                           ],
                           "description": "Reset duration for a budget."
                         },
@@ -65121,7 +65131,8 @@
                           "1d",
                           "1w",
                           "1M",
-                          "1Y"
+                          "1Y",
+                          "never"
                         ],
                         "description": "Reset duration for a rate limit."
                       },
@@ -65136,7 +65147,8 @@
                           "1d",
                           "1w",
                           "1M",
-                          "1Y"
+                          "1Y",
+                          "never"
                         ],
                         "description": "Reset duration for a rate limit."
                       },
@@ -65454,7 +65466,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -65505,7 +65518,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -65520,7 +65534,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -65562,7 +65577,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -65613,7 +65629,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -65628,7 +65645,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -66003,7 +66021,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -66054,7 +66073,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -66069,7 +66089,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -66111,7 +66132,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -66162,7 +66184,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -66177,7 +66200,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -66548,7 +66572,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -66599,7 +66624,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -66614,7 +66640,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -66656,7 +66683,8 @@
                             "1w",
                             "1M",
                             "1Q",
-                            "1Y"
+                            "1Y",
+                            "never"
                           ],
                           "description": "Reset duration for a budget."
                         },
@@ -66711,7 +66739,8 @@
                               "1d",
                               "1w",
                               "1M",
-                              "1Y"
+                              "1Y",
+                              "never"
                             ],
                             "description": "Reset duration for a rate limit."
                           },
@@ -66726,7 +66755,8 @@
                               "1d",
                               "1w",
                               "1M",
-                              "1Y"
+                              "1Y",
+                              "never"
                             ],
                             "description": "Reset duration for a rate limit."
                           },
@@ -67056,7 +67086,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -67107,7 +67138,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -67122,7 +67154,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -67164,7 +67197,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -67215,7 +67249,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -67230,7 +67265,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -67672,7 +67708,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -67723,7 +67760,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -67738,7 +67776,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -67780,7 +67819,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -67831,7 +67871,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -67846,7 +67887,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -68211,7 +68253,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -68262,7 +68305,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -68277,7 +68321,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -68319,7 +68364,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -68370,7 +68416,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -68385,7 +68432,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -68770,7 +68818,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -68821,7 +68870,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -68836,7 +68886,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -68878,7 +68929,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -68929,7 +68981,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -68944,7 +68997,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -70702,7 +70756,7 @@
                                 },
                                 "reset_duration": {
                                   "type": "string",
-                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                   "example": "1M"
                                 },
                                 "reset_config": {
@@ -70900,7 +70954,7 @@
                                       },
                                       "reset_duration": {
                                         "type": "string",
-                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                         "example": "1M"
                                       },
                                       "reset_config": {
@@ -71059,7 +71113,7 @@
                                             },
                                             "reset_duration": {
                                               "type": "string",
-                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                               "example": "1M"
                                             },
                                             "reset_config": {
@@ -71391,7 +71445,7 @@
                                               },
                                               "reset_duration": {
                                                 "type": "string",
-                                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                                 "example": "1M"
                                               },
                                               "reset_config": {
@@ -71810,7 +71864,7 @@
                         },
                         "reset_duration": {
                           "type": "string",
-                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                           "example": "1M"
                         },
                         "reset_config": {
@@ -72008,7 +72062,7 @@
                               },
                               "reset_duration": {
                                 "type": "string",
-                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                 "example": "1M"
                               },
                               "reset_config": {
@@ -72167,7 +72221,7 @@
                                     },
                                     "reset_duration": {
                                       "type": "string",
-                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                       "example": "1M"
                                     },
                                     "reset_config": {
@@ -72535,7 +72589,7 @@
                               },
                               "reset_duration": {
                                 "type": "string",
-                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                 "example": "1M"
                               },
                               "reset_config": {
@@ -72733,7 +72787,7 @@
                                     },
                                     "reset_duration": {
                                       "type": "string",
-                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                       "example": "1M"
                                     },
                                     "reset_config": {
@@ -72892,7 +72946,7 @@
                                           },
                                           "reset_duration": {
                                             "type": "string",
-                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                             "example": "1M"
                                           },
                                           "reset_config": {
@@ -73224,7 +73278,7 @@
                                             },
                                             "reset_duration": {
                                               "type": "string",
-                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                               "example": "1M"
                                             },
                                             "reset_config": {
@@ -73655,7 +73709,7 @@
                               },
                               "reset_duration": {
                                 "type": "string",
-                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                 "example": "1M"
                               },
                               "reset_config": {
@@ -73853,7 +73907,7 @@
                                     },
                                     "reset_duration": {
                                       "type": "string",
-                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                       "example": "1M"
                                     },
                                     "reset_config": {
@@ -74012,7 +74066,7 @@
                                           },
                                           "reset_duration": {
                                             "type": "string",
-                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                             "example": "1M"
                                           },
                                           "reset_config": {
@@ -74344,7 +74398,7 @@
                                             },
                                             "reset_duration": {
                                               "type": "string",
-                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                               "example": "1M"
                                             },
                                             "reset_config": {
@@ -74753,7 +74807,7 @@
                         },
                         "reset_duration": {
                           "type": "string",
-                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                           "example": "1M"
                         },
                         "reset_config": {
@@ -74959,7 +75013,7 @@
                               },
                               "reset_duration": {
                                 "type": "string",
-                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                 "example": "1M"
                               },
                               "reset_config": {
@@ -75118,7 +75172,7 @@
                                     },
                                     "reset_duration": {
                                       "type": "string",
-                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                       "example": "1M"
                                     },
                                     "reset_config": {
@@ -75494,7 +75548,7 @@
                               },
                               "reset_duration": {
                                 "type": "string",
-                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                 "example": "1M"
                               },
                               "reset_config": {
@@ -75692,7 +75746,7 @@
                                     },
                                     "reset_duration": {
                                       "type": "string",
-                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                      "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                       "example": "1M"
                                     },
                                     "reset_config": {
@@ -75851,7 +75905,7 @@
                                           },
                                           "reset_duration": {
                                             "type": "string",
-                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                            "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                             "example": "1M"
                                           },
                                           "reset_config": {
@@ -76183,7 +76237,7 @@
                                             },
                                             "reset_duration": {
                                               "type": "string",
-                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                               "example": "1M"
                                             },
                                             "reset_config": {
@@ -76673,7 +76727,7 @@
                                         },
                                         "reset_duration": {
                                           "type": "string",
-                                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                          "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                           "example": "1M"
                                         },
                                         "reset_config": {
@@ -77064,7 +77118,7 @@
                                       },
                                       "reset_duration": {
                                         "type": "string",
-                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                         "example": "1M"
                                       },
                                       "reset_config": {
@@ -77472,7 +77526,7 @@
                                 },
                                 "reset_duration": {
                                   "type": "string",
-                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                   "example": "1M"
                                 },
                                 "reset_config": {
@@ -77794,7 +77848,7 @@
                                       },
                                       "reset_duration": {
                                         "type": "string",
-                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                         "example": "1M"
                                       },
                                       "reset_config": {
@@ -78291,7 +78345,7 @@
                                 },
                                 "reset_duration": {
                                   "type": "string",
-                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                  "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                   "example": "1M"
                                 },
                                 "reset_config": {
@@ -78489,7 +78543,7 @@
                                       },
                                       "reset_duration": {
                                         "type": "string",
-                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                        "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                         "example": "1M"
                                       },
                                       "reset_config": {
@@ -78648,7 +78702,7 @@
                                             },
                                             "reset_duration": {
                                               "type": "string",
-                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                              "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                               "example": "1M"
                                             },
                                             "reset_config": {
@@ -78980,7 +79034,7 @@
                                               },
                                               "reset_duration": {
                                                 "type": "string",
-                                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`. Only day-or-longer windows can be calendar-aligned.",
+                                                "description": "Reset window as a number and a unit, for example `30s`, `5m`, `1h`, `1d`, `1w`, `1M`, `1Q`, `1Y`, or `never` for no automatic reset. Only day-or-longer windows can be calendar-aligned.",
                                                 "example": "1M"
                                               },
                                               "reset_config": {
@@ -83605,7 +83659,8 @@
                                           "1w",
                                           "1M",
                                           "1Q",
-                                          "1Y"
+                                          "1Y",
+                                          "never"
                                         ],
                                         "description": "Reset duration for a budget."
                                       },
@@ -83656,7 +83711,8 @@
                                         "1d",
                                         "1w",
                                         "1M",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a rate limit."
                                     },
@@ -83671,7 +83727,8 @@
                                         "1d",
                                         "1w",
                                         "1M",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a rate limit."
                                     },
@@ -83713,7 +83770,8 @@
                                     "1w",
                                     "1M",
                                     "1Q",
-                                    "1Y"
+                                    "1Y",
+                                    "never"
                                   ],
                                   "description": "Reset duration for a budget."
                                 },
@@ -83764,7 +83822,8 @@
                                   "1d",
                                   "1w",
                                   "1M",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a rate limit."
                               },
@@ -83779,7 +83838,8 @@
                                   "1d",
                                   "1w",
                                   "1M",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a rate limit."
                               },
@@ -84125,7 +84185,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -84176,7 +84237,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -84191,7 +84253,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -84233,7 +84296,8 @@
                             "1w",
                             "1M",
                             "1Q",
-                            "1Y"
+                            "1Y",
+                            "never"
                           ],
                           "description": "Reset duration for a budget."
                         },
@@ -84284,7 +84348,8 @@
                           "1d",
                           "1w",
                           "1M",
-                          "1Y"
+                          "1Y",
+                          "never"
                         ],
                         "description": "Reset duration for a rate limit."
                       },
@@ -84299,7 +84364,8 @@
                           "1d",
                           "1w",
                           "1M",
-                          "1Y"
+                          "1Y",
+                          "never"
                         ],
                         "description": "Reset duration for a rate limit."
                       },
@@ -84617,7 +84683,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -84668,7 +84735,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -84683,7 +84751,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -84725,7 +84794,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -84776,7 +84846,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -84791,7 +84862,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -85169,7 +85241,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -85220,7 +85293,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -85235,7 +85309,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -85277,7 +85352,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -85328,7 +85404,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -85343,7 +85420,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -85717,7 +85795,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -85768,7 +85847,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -85783,7 +85863,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -85825,7 +85906,8 @@
                             "1w",
                             "1M",
                             "1Q",
-                            "1Y"
+                            "1Y",
+                            "never"
                           ],
                           "description": "Reset duration for a budget."
                         },
@@ -85880,7 +85962,8 @@
                               "1d",
                               "1w",
                               "1M",
-                              "1Y"
+                              "1Y",
+                              "never"
                             ],
                             "description": "Reset duration for a rate limit."
                           },
@@ -85895,7 +85978,8 @@
                               "1d",
                               "1w",
                               "1M",
-                              "1Y"
+                              "1Y",
+                              "never"
                             ],
                             "description": "Reset duration for a rate limit."
                           },
@@ -86225,7 +86309,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -86276,7 +86361,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -86291,7 +86377,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -86333,7 +86420,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -86384,7 +86472,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -86399,7 +86488,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -86847,7 +86937,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -86898,7 +86989,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -86913,7 +87005,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -86955,7 +87048,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -87006,7 +87100,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -87021,7 +87116,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -87389,7 +87485,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -87440,7 +87537,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -87455,7 +87553,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -87497,7 +87596,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -87548,7 +87648,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -87563,7 +87664,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -87951,7 +88053,8 @@
                                         "1w",
                                         "1M",
                                         "1Q",
-                                        "1Y"
+                                        "1Y",
+                                        "never"
                                       ],
                                       "description": "Reset duration for a budget."
                                     },
@@ -88002,7 +88105,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -88017,7 +88121,8 @@
                                       "1d",
                                       "1w",
                                       "1M",
-                                      "1Y"
+                                      "1Y",
+                                      "never"
                                     ],
                                     "description": "Reset duration for a rate limit."
                                   },
@@ -88059,7 +88164,8 @@
                                   "1w",
                                   "1M",
                                   "1Q",
-                                  "1Y"
+                                  "1Y",
+                                  "never"
                                 ],
                                 "description": "Reset duration for a budget."
                               },
@@ -88110,7 +88216,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -88125,7 +88232,8 @@
                                 "1d",
                                 "1w",
                                 "1M",
-                                "1Y"
+                                "1Y",
+                                "never"
                               ],
                               "description": "Reset duration for a rate limit."
                             },
@@ -162459,7 +162567,7 @@
           },
           "reset_duration": {
             "type": "string",
-            "description": "Reset duration (e.g., \"30s\", \"5m\", \"1h\", \"1d\", \"1w\", \"1M\", \"1Q\")"
+            "description": "Reset duration (e.g., \"30s\", \"5m\", \"1h\", \"1d\", \"1w\", \"1M\", \"1Q\"), or \"never\" for no automatic reset"
           },
           "reset_config": {
             "type": "object",

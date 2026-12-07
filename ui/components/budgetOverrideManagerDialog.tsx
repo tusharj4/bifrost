@@ -5,8 +5,15 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/store/apis/baseApi";
 import type { Budget, BudgetOverrideRequest } from "@/lib/types/governance";
+import { isNeverResetDuration } from "@/lib/constants/governance";
 import { budgetOverrideFormSchema } from "@/lib/types/schemas";
-import { formatCurrency, getBudgetOverrideValidUntil, getEffectiveBudgetLimit, hasActiveBudgetOverride } from "@/lib/utils/governance";
+import {
+	formatCurrency,
+	getBudgetOverrideValidUntil,
+	getEffectiveBudgetLimit,
+	hasActiveBudgetOverride,
+	offersCyclesOverride,
+} from "@/lib/utils/governance";
 import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -66,7 +73,8 @@ export function BudgetOverrideManagerDialog({
 		const b = row.budget;
 		const active = hasActiveBudgetOverride(b);
 		setAmount(active ? String(b.override_amount) : "");
-		setMode(active && b.override_mode ? b.override_mode : "cycles");
+		// A never-resetting budget closes no cycles, so new overrides on it default to forever.
+		setMode(active && b.override_mode ? b.override_mode : isNeverResetDuration(b.reset_duration) ? "forever" : "cycles");
 		setCycles(active && b.override_mode === "cycles" ? String(b.override_cycles_remaining ?? 1) : "1");
 		setError(null);
 		setExpandedKey(row.key);
@@ -222,7 +230,7 @@ export function BudgetOverrideManagerDialog({
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent className="rounded-sm">
-										<SelectItem value="cycles">{t("budgetOverride.modeCycles")}</SelectItem>
+										{offersCyclesOverride(b) ? <SelectItem value="cycles">{t("budgetOverride.modeCycles")}</SelectItem> : null}
 										<SelectItem value="forever">{t("budgetOverride.modeForever")}</SelectItem>
 									</SelectContent>
 								</Select>
