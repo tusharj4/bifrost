@@ -2,10 +2,21 @@ import type { Run, RunEntry, RunResult } from "@/lib/types/evalRuns";
 import { describe, expect, it } from "vitest";
 import {
 	barShare,
+	orderVariables,
+	pickInputColumn,
+	entriesFooter,
+	entryFilterCounts,
 	entryScore,
 	formatDuration,
+	formatFigure,
+	formatMoney,
+	formatPercent,
 	formatScore,
+	boolAnswerDiffers,
+	perRowMs,
+	roundsToZero,
 	isRunActive,
+	readsLinkedEntry,
 	runHasWork,
 	resultTone,
 	runDurationMs,
@@ -15,6 +26,7 @@ import {
 	stableSlots,
 	scoreDelta,
 	scoreRange,
+	scoredOutOf,
 	signed,
 	toggleSelected,
 } from "./runUtils";
@@ -86,6 +98,12 @@ describe("scores", () => {
 		expect(formatScore({ status: "ok", bool: true })).toBe("true");
 		expect(formatScore({ status: "ok", string: "polite" })).toBe("polite");
 		expect(formatScore(undefined)).toBe("");
+	});
+
+	it("writes a numeric score as the UI language does", () => {
+		expect(formatScore({ status: "ok", number: 1.5 }, "de")).toBe("1,5");
+		expect(formatScore({ status: "ok", number: 1.5 }, "en")).toBe("1.5");
+		expect(formatScore({ status: "ok", string: "polite" }, "de")).toBe("polite");
 	});
 
 	it("tones a result by its state", () => {
@@ -187,9 +205,68 @@ describe("scoreDelta", () => {
 
 describe("signed", () => {
 	it("writes a change with its sign, to two places", () => {
-		expect(signed(1.5)).toBe("+1.5");
-		expect(signed(-0.333)).toBe("-0.33");
-		expect(signed(0)).toBe("0");
+		expect(signed(1.5, "en")).toBe("+1.5");
+		expect(signed(-0.333, "en")).toBe("-0.33");
+		expect(signed(0, "en")).toBe("0");
+	});
+	it("writes the number as the UI language does", () => {
+		expect(signed(1.5, "de")).toBe("+1,5");
+		expect(signed(-0.333, "de")).toBe("-0,33");
+	});
+});
+
+describe("entriesFooter", () => {
+	it("says every row ran only when every row completed", () => {
+		expect(entriesFooter(run({ status: "completed", total: 3, counts: { completed: 3 } }), 0)).toEqual({ kind: "allRan" });
+		expect(entriesFooter(run({ status: "stopped", total: 3, counts: { stopped: 3 } }), 0)).toEqual({ kind: "unfinished", count: 3 });
+		expect(entriesFooter(run({ status: "stopped", total: 3, counts: { completed: 1 } }), 0)).toEqual({ kind: "unfinished", count: 2 });
+	});
+	it("puts failures, progress and pending results first", () => {
+		expect(entriesFooter(run({ status: "completed", total: 3, counts: { completed: 2, failed: 1 } }), 0)).toEqual({
+			kind: "failed",
+			count: 1,
+		});
+		expect(entriesFooter(run({ status: "running", total: 3, counts: { completed: 1 } }), 0)).toEqual({ kind: "progress" });
+		expect(entriesFooter(run({ status: "completed", total: 3, counts: { completed: 3 } }), 2)).toEqual({ kind: "pending", count: 2 });
+	});
+});
+
+describe("scoredOutOf", () => {
+	it("counts results awaiting review in the denominator", () => {
+		expect(scoredOutOf({ scored: 5, total: 5, pending: 5 })).toEqual({ scored: 5, outOf: 10 });
+		expect(scoredOutOf({ scored: 4, total: 6, pending: 0 })).toEqual({ scored: 4, outOf: 6 });
+	});
+});
+
+describe("readsLinkedEntry", () => {
+	it("reads a linked entry on its own once the list settles without it, or fails", () => {
+		expect(readsLinkedEntry({ openEntry: "e1", listLoaded: false, listFailed: false, inList: false })).toBe(false);
+		expect(readsLinkedEntry({ openEntry: "e1", listLoaded: true, listFailed: false, inList: false })).toBe(true);
+		expect(readsLinkedEntry({ openEntry: "e1", listLoaded: false, listFailed: true, inList: false })).toBe(true);
+		expect(readsLinkedEntry({ openEntry: "e1", listLoaded: true, listFailed: false, inList: true })).toBe(false);
+		expect(readsLinkedEntry({ openEntry: "", listLoaded: true, listFailed: false, inList: false })).toBe(false);
+	});
+});
+
+describe("pickInputColumn", () => {
+	it("prefers a variable named like an input", () => {
+		expect(pickInputColumn(["context", "expected_output", "input", "name"])).toBe("input");
+		expect(pickInputColumn(["context", "question"])).toBe("question");
+	});
+	it("falls back to the first variable that is not an output", () => {
+		expect(pickInputColumn(["output", "expected_output", "topic"])).toBe("topic");
+		expect(pickInputColumn(["output"])).toBeUndefined();
+	});
+});
+
+describe("orderVariables", () => {
+	it("puts the input first, the expected output last and drops the output", () => {
+		expect(orderVariables(["name", "expected_output", "output", "input", "context"])).toEqual([
+			"input",
+			"context",
+			"name",
+			"expected_output",
+		]);
 	});
 });
 
@@ -209,5 +286,58 @@ describe("stableSlots", () => {
 
 	it("adds newcomers up to the limit", () => {
 		expect(stableSlots([series("a")], [series("a"), series("b"), series("c")], 2)).toEqual([series("a"), series("b")]);
+	});
+});
+describe("report number formatting", () => {
+	it("writes figures, money and percentages as the UI language writes them", () => {
+		expect(formatFigure(1234.5678, "en")).toBe("1,234.57");
+		expect(formatFigure(1234.5678, "de")).toBe("1.234,57");
+		expect(formatMoney(0, "en")).toBe("$0");
+		expect(formatMoney(0.01234, "en")).toBe("$0.01234");
+		expect(formatMoney(0.000015, "en")).toBe("$0.000015");
+		expect(formatMoney(0.5, "en")).toBe("$0.50");
+		expect(formatMoney(12.5, "en")).toBe("$12.50");
+		expect(formatMoney(12.5, "de")).toBe("12,50\u00a0$");
+		expect(formatPercent(85.4, "en")).toBe("85%");
+		expect(formatPercent(85.4, "de")).toBe("85\u00a0%");
+	});
+});
+
+describe("entryFilterCounts", () => {
+	it("gives no count for not passed: entries with no verdict are neither passed nor not passed", () => {
+		const counts = entryFilterCounts(run({ total: 10, passed: 2, counts: { completed: 10, failed: 1 } }));
+		expect(counts).toEqual({ all: 10, failed: 1 });
+		expect(counts.notPassed).toBeUndefined();
+	});
+});
+describe("roundsToZero", () => {
+	it("is true for a change the two-place display writes as zero", () => {
+		expect(roundsToZero(0)).toBe(true);
+		expect(roundsToZero(0.001)).toBe(true);
+		expect(roundsToZero(-0.004)).toBe(true);
+		expect(roundsToZero(0.01)).toBe(false);
+		expect(roundsToZero(-0.5)).toBe(false);
+	});
+});
+
+describe("boolAnswerDiffers", () => {
+	it("is true when a yes or no answer is not what the verdict says", () => {
+		expect(boolAnswerDiffers({ status: "completed", pass: true, score: { status: "ok", bool: false } } as RunResult)).toBe(true);
+		expect(boolAnswerDiffers({ status: "completed", pass: true, score: { status: "ok", bool: true } } as RunResult)).toBe(false);
+		expect(boolAnswerDiffers({ status: "completed", pass: false, score: { status: "ok", number: 0.2 } } as RunResult)).toBe(false);
+		expect(boolAnswerDiffers({ status: "completed", score: { status: "ok", bool: true } } as RunResult)).toBe(false);
+	});
+});
+
+describe("perRowMs", () => {
+	it("divides a run's duration over the rows it finished", () => {
+		expect(perRowMs(run({ status: "completed", counts: { completed: 3, failed: 1 } }), 8000)).toBe(2000);
+	});
+	it("has no figure for a stopped run, whose unstarted rows cannot be told from the rest", () => {
+		expect(perRowMs(run({ status: "stopped", counts: { completed: 1, stopped: 2 } }), 8000)).toBeNull();
+	});
+	it("has none before a duration or a finished row", () => {
+		expect(perRowMs(run({ counts: {} }), 8000)).toBeNull();
+		expect(perRowMs(run({ counts: { completed: 2 } }), null)).toBeNull();
 	});
 });
