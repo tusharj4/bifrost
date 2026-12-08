@@ -6305,3 +6305,50 @@ func TestStoredRunErrorCarriesNoSecret(t *testing.T) {
 	assert.NotContains(t, string(stored.Run.Evaluators), "judge-secret")
 	assert.Contains(t, string(run.Target), "target-secret", "the caller's run is left as it was")
 }
+
+func TestPromptRequestMessageUnwrapsDashboardForm(t *testing.T) {
+	raw, ok := promptRequestMessage([]byte(`{"id":"a","index":0,"originalType":"completion_request","currentType":"completion_request","payload":{"role":"user","content":"{{input}}"}}`))
+	require.True(t, ok)
+	require.JSONEq(t, `{"role":"user","content":"{{input}}"}`, string(raw))
+
+	raw, ok = promptRequestMessage([]byte(`{"role":"system","content":"plain"}`))
+	require.True(t, ok)
+	require.JSONEq(t, `{"role":"system","content":"plain"}`, string(raw))
+
+	prompt, err := compilePrompt(Target{Type: TargetPrompt, Messages: []json.RawMessage{json.RawMessage(`{"role":"user","content":"{{input}}"}`)}})
+	require.NoError(t, err)
+	require.True(t, prompt.usesInput)
+}
+
+// TestPromptRequestMessageReadsEveryDashboardForm pins how each form the dashboard saves a message in
+// is sent: an error message (no payload) is skipped; a saved response, with or without tool calls, is
+// the assistant message inside its choices, also after its role was changed to user; a tool result is
+// its payload.
+func TestPromptRequestMessageReadsEveryDashboardForm(t *testing.T) {
+	_, ok := promptRequestMessage([]byte(`{"id":"e","index":1,"originalType":"error","currentType":"error","error":{"code":"error","message":"rate limited"}}`))
+	require.False(t, ok, "an error message is not sent")
+
+	raw, ok := promptRequestMessage([]byte(`{"id":"r","index":2,"originalType":"completion_result","currentType":"completion_request",` +
+		`"payload":{"id":"x","choices":[{"index":0,"message":{"role":"user","content":"rewritten as the user"}}]}}`))
+	require.True(t, ok)
+	require.JSONEq(t, `{"role":"user","content":"rewritten as the user"}`, string(raw))
+
+	_, err := compilePrompt(Target{Type: TargetPrompt, Messages: []json.RawMessage{raw}})
+	require.NoError(t, err, "the extracted message compiles")
+
+	raw, ok = promptRequestMessage([]byte(`{"originalType":"completion_result","currentType":"completion_result",` +
+		`"payload":{"id":"x","choices":[{"index":0,"message":{"role":"assistant","content":"","tool_calls":[{"id":"c1","type":"function","function":{"name":"weather","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}}`))
+	require.True(t, ok, "a saved assistant reply is part of the conversation")
+	require.JSONEq(t, `{"role":"assistant","content":"","tool_calls":[{"id":"c1","type":"function","function":{"name":"weather","arguments":"{}"}}]}`, string(raw))
+
+	raw, ok = promptRequestMessage([]byte(`{"originalType":"tool_result","currentType":"tool_result","payload":{"role":"tool","tool_call_id":"c1","content":"sunny"}}`))
+	require.True(t, ok, "a saved tool result is part of the conversation")
+	require.JSONEq(t, `{"role":"tool","tool_call_id":"c1","content":"sunny"}`, string(raw))
+
+	raw, ok = promptRequestMessage([]byte(`{"currentType":"completion_result","payload":{"role":"assistant","content":"hi"}}`))
+	require.True(t, ok)
+	require.JSONEq(t, `{"role":"assistant","content":"hi"}`, string(raw))
+
+	_, err = compilePrompt(Target{Type: TargetPrompt, Messages: []json.RawMessage{raw}})
+	require.NoError(t, err)
+}
