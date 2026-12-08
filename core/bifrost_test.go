@@ -23,6 +23,7 @@ import (
 	"github.com/maximhq/bifrost/core/keyselectors"
 	"github.com/maximhq/bifrost/core/mcp"
 	mistralprovider "github.com/maximhq/bifrost/core/providers/mistral"
+	"github.com/maximhq/bifrost/core/providers/openai"
 	providerUtils "github.com/maximhq/bifrost/core/providers/utils"
 	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/maximhq/bifrost/core/streamusage"
@@ -12424,5 +12425,189 @@ func TestResolveRawAdvisorToolAliases_NoMatchDoesNotAllocatePerTool(t *testing.T
 	one, many := allocs(build(1)), allocs(build(200))
 	if many > one {
 		t.Fatalf("no-match allocations grew with the tools array: %.0f allocs for 1 tool, %.0f for 200", one, many)
+	}
+}
+
+// regionalProvider reports a fixed processing region, as an OpenAI provider pointed
+// at a data residency endpoint does, while serving through the wrapped provider.
+type regionalProvider struct {
+	schemas.Provider
+	region schemas.ProcessingRegion
+}
+
+func (p *regionalProvider) ProcessingRegion() schemas.ProcessingRegion { return p.region }
+
+// routingInfoRecorder records the routing info post-hooks see, where pricing runs.
+type routingInfoRecorder struct {
+	mu   sync.Mutex
+	seen []schemas.RoutingInfo
+}
+
+func (p *routingInfoRecorder) GetName() string { return "routing-info-recorder" }
+func (p *routingInfoRecorder) Cleanup() error  { return nil }
+func (p *routingInfoRecorder) PreRequestHook(*schemas.BifrostContext, *schemas.BifrostRequest) error {
+	return nil
+}
+func (p *routingInfoRecorder) PreLLMHook(ctx *schemas.BifrostContext, req *schemas.BifrostRequest) (*schemas.BifrostRequest, *schemas.LLMPluginShortCircuit, error) {
+	return req, nil, nil
+}
+func (p *routingInfoRecorder) PostLLMHook(ctx *schemas.BifrostContext, resp *schemas.BifrostResponse, bifrostErr *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if resp != nil {
+		p.seen = append(p.seen, resp.GetExtraFields().RoutingInfo)
+	}
+	if bifrostErr != nil {
+		p.seen = append(p.seen, bifrostErr.ExtraFields.RoutingInfo)
+	}
+	return resp, bifrostErr, nil
+}
+
+// TestRequestWorkerStampsProviderProcessingRegion pins that every attempt's routing info
+// carries the processing region its provider's configuration sends to, so pricing in
+// post-hooks applies the regional uplift, and that a provider reporting no region
+// leaves it empty.
+func TestRequestWorkerStampsProviderProcessingRegion(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"id":"chatcmpl-1","object":"chat.completion","created":1,"model":"gpt-4o-mini",`+
+			`"choices":[{"index":0,"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],`+
+			`"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`)
+	}))
+	t.Cleanup(server.Close)
+
+	for _, tc := range []struct {
+		name   string
+		region schemas.ProcessingRegion
+	}{
+		{"regional endpoint", schemas.ProcessingRegionUS},
+		{"global endpoint", schemas.ProcessingRegionNone},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			recorder := &routingInfoRecorder{}
+			account := NewMockAccount()
+			account.AddProviderWithBaseURL(schemas.OpenAI, 1, 1, server.URL)
+			account.SetKeysForProvider(schemas.OpenAI, []schemas.Key{{
+				ID: "k", Value: *schemas.NewSecretVar("sk-test"), Models: schemas.WhiteList{"*"}, Weight: 100,
+			}})
+			client, err := Init(context.Background(), schemas.BifrostConfig{
+				Account: account, Logger: NewNoOpLogger(), LLMPlugins: []schemas.LLMPlugin{recorder},
+			})
+			if err != nil {
+				t.Fatalf("Init failed: %v", err)
+			}
+			t.Cleanup(client.Shutdown)
+			cfg, _ := account.GetConfigForProvider(schemas.OpenAI)
+			cfg.NetworkConfig.MaxRetries = 0
+			realPq, err := client.getProviderQueue(schemas.OpenAI)
+			if err != nil {
+				t.Fatalf("getProviderQueue: %v", err)
+			}
+			pq := &ProviderQueue{queue: make(chan *ChannelMessage, 1), done: make(chan struct{})}
+			client.requestQueues.Store(schemas.OpenAI, pq)
+			t.Cleanup(func() { client.requestQueues.Store(schemas.OpenAI, realPq) })
+			var wg sync.WaitGroup
+			wg.Add(1)
+			go client.requestWorker(&regionalProvider{Provider: openai.NewOpenAIProvider(cfg, NewNoOpLogger()), region: tc.region}, cfg, pq, &wg)
+
+			ctx := schemas.NewBifrostContext(context.Background(), time.Now().Add(30*time.Second))
+			defer ctx.Cancel()
+			resp, bifrostErr := client.ChatCompletionRequest(ctx, &schemas.BifrostChatRequest{Provider: schemas.OpenAI, Model: "gpt-4o-mini",
+				Input: []schemas.ChatMessage{{Role: schemas.ChatMessageRoleUser, Content: &schemas.ChatMessageContent{ContentStr: new("hi")}}}})
+			pq.signalClosing()
+			wg.Wait()
+			require.Nil(t, bifrostErr)
+			require.NotNil(t, resp)
+
+			assert.Equal(t, tc.region, resp.ExtraFields.RoutingInfo.ProcessingRegion, "final response routing info")
+			recorder.mu.Lock()
+			defer recorder.mu.Unlock()
+			require.Len(t, recorder.seen, 1)
+			assert.Equal(t, tc.region, recorder.seen[0].ProcessingRegion, "routing info seen by post-hooks")
+		})
+	}
+}
+
+// TestTurnHooksUseTheConnectionsProcessingRegion pins that WebSocket and realtime turns are priced
+// with the region of the upstream connection serving them, as its transport recorded it when it
+// dialed, and fall back to the provider's current configuration only when nothing was recorded.
+// The provider here is configured for the US endpoint; a connection dialed to another endpoint (an
+// earlier configuration, or chatgpt.com for a Codex turn) records its own region.
+func TestTurnHooksUseTheConnectionsProcessingRegion(t *testing.T) {
+	account := NewMockAccount()
+	account.AddProviderWithBaseURL(schemas.OpenAI, 1, 10, "https://us.api.openai.com")
+	recorder := &routingInfoRecorder{}
+	client, err := Init(context.Background(), schemas.BifrostConfig{
+		Account:    account,
+		Logger:     NewNoOpLogger(),
+		LLMPlugins: []schemas.LLMPlugin{recorder},
+	})
+	if err != nil {
+		t.Fatalf("Error initializing Bifrost: %v", err)
+	}
+	defer client.Shutdown()
+
+	type runHooks func(ctx *schemas.BifrostContext) (func(*schemas.BifrostContext, *schemas.BifrostResponse, *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError), func(), *schemas.BifrostError)
+	entryPoints := map[string]runHooks{
+		"websocket responses": func(ctx *schemas.BifrostContext) (func(*schemas.BifrostContext, *schemas.BifrostResponse, *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError), func(), *schemas.BifrostError) {
+			hooks, bifrostErr := client.RunStreamPreHooks(ctx, &schemas.BifrostRequest{
+				RequestType:      schemas.WebSocketResponsesRequest,
+				ResponsesRequest: &schemas.BifrostResponsesRequest{Provider: schemas.OpenAI, Model: "gpt-5.4"},
+			})
+			if bifrostErr != nil {
+				return nil, nil, bifrostErr
+			}
+			return hooks.PostHookRunner, hooks.Cleanup, nil
+		},
+		"realtime turn": func(ctx *schemas.BifrostContext) (func(*schemas.BifrostContext, *schemas.BifrostResponse, *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError), func(), *schemas.BifrostError) {
+			hooks, bifrostErr := client.RunRealtimeTurnPreHooks(ctx, &schemas.BifrostRequest{
+				RequestType:      schemas.RealtimeRequest,
+				ResponsesRequest: &schemas.BifrostResponsesRequest{Provider: schemas.OpenAI, Model: "gpt-realtime-2.1"},
+			})
+			if bifrostErr != nil {
+				return nil, nil, bifrostErr
+			}
+			return hooks.PostHookRunner, hooks.Cleanup, nil
+		},
+	}
+	cases := []struct {
+		name     string
+		recorded *schemas.ProcessingRegion
+		want     schemas.ProcessingRegion
+	}{
+		{"nothing recorded uses the provider's configuration", nil, schemas.ProcessingRegionUS},
+		{"recorded region wins", schemas.Ptr(schemas.ProcessingRegionEU), schemas.ProcessingRegionEU},
+		{"recorded no region wins", schemas.Ptr(schemas.ProcessingRegionNone), schemas.ProcessingRegionNone},
+	}
+	for name, run := range entryPoints {
+		for _, tc := range cases {
+			t.Run(name+"/"+tc.name, func(t *testing.T) {
+				ctx := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
+				if tc.recorded != nil {
+					ctx.SetValue(schemas.BifrostContextKeyProcessingRegion, *tc.recorded)
+				}
+				postHookRunner, cleanup, bifrostErr := run(ctx)
+				if bifrostErr != nil {
+					t.Fatalf("pre-hooks returned error: %v", bifrostErr)
+				}
+				defer cleanup()
+
+				recorder.mu.Lock()
+				recorder.seen = nil
+				recorder.mu.Unlock()
+				resp, _ := postHookRunner(ctx, &schemas.BifrostResponse{ResponsesResponse: &schemas.BifrostResponsesResponse{}}, nil)
+				_, bifrostErr = postHookRunner(ctx, nil, &schemas.BifrostError{ExtraFields: schemas.BifrostErrorExtraFields{BilledUsage: &schemas.BifrostLLMUsage{PromptTokens: 1}}})
+
+				if got := resp.GetExtraFields().RoutingInfo.ProcessingRegion; got != tc.want {
+					t.Fatalf("response region = %d, want %d", got, tc.want)
+				}
+				if got := bifrostErr.ExtraFields.RoutingInfo.ProcessingRegion; got != tc.want {
+					t.Fatalf("error region = %d, want %d", got, tc.want)
+				}
+				if geo := bifrostErr.ExtraFields.BilledUsage.InferenceGeo; tc.want.InferenceGeo() == "" && geo != nil || tc.want.InferenceGeo() != "" && (geo == nil || *geo != tc.want.InferenceGeo()) {
+					t.Fatalf("billed usage region = %v, want %q", geo, tc.want.InferenceGeo())
+				}
+			})
+		}
 	}
 }

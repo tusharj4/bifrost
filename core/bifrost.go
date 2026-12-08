@@ -5456,6 +5456,18 @@ func (bifrost *Bifrost) RunPreRequestHooks(ctx *schemas.BifrostContext, req *sch
 	flushPluginLogs(ctx)
 }
 
+// turnProcessingRegion returns the processing region of the upstream connection serving a
+// WebSocket or realtime turn. A connection outlives configuration changes and can reach an
+// endpoint the provider is not configured for (chatgpt.com for a Codex turn), so the region its
+// transport recorded when it dialed wins; without one, the provider's current configuration
+// decides.
+func (bifrost *Bifrost) turnProcessingRegion(ctx *schemas.BifrostContext, provider schemas.ModelProvider) schemas.ProcessingRegion {
+	if region, ok := schemas.ProcessingRegionFromContext(ctx); ok {
+		return region
+	}
+	return schemas.ProviderProcessingRegion(bifrost.getProviderByKey(provider))
+}
+
 // RunStreamPreHooks acquires a plugin pipeline, sets up tracing context, runs PreLLMHooks,
 // and returns a PostHookRunner for per-chunk post-processing.
 // Used by WebSocket handlers that bypass the normal inference path but still need plugin hooks.
@@ -5560,15 +5572,18 @@ func (bifrost *Bifrost) RunStreamPreHooks(ctx *schemas.BifrostContext, req *sche
 	}
 
 	wsProvider, wsModel, _ := preReq.GetRequestFields()
+	wsProcessingRegion := bifrost.turnProcessingRegion(ctx, wsProvider)
 	postHookRunner := func(ctx *schemas.BifrostContext, result *schemas.BifrostResponse, err *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError) {
 		ctx.SetValue(schemas.BifrostContextKeyRequestStartTime, requestStartedAt)
 		// Populate extra fields before RunPostLLMHooks so plugins (e.g. logging)
 		// can read requestType/provider/model from the chunk or error.
 		if result != nil {
 			result.PopulateExtraFields(req.RequestType, wsProvider, wsModel, wsModel)
+			result.ApplyProcessingRegion(wsProcessingRegion)
 		}
 		if err != nil {
 			err.PopulateExtraFields(req.RequestType, wsProvider, wsModel, wsModel)
+			err.ApplyProcessingRegion(wsProcessingRegion)
 		}
 		resp, bifrostErr := pipeline.RunPostLLMHooks(ctx, result, err, preCount)
 		if IsFinalChunk(ctx) {
@@ -5692,6 +5707,7 @@ func (bifrost *Bifrost) RunRealtimeTurnPreHooks(ctx *schemas.BifrostContext, req
 	// since its copied values do not include the context's private log store.
 	drainAndAttachPluginLogs(ctx)
 	provider, model, _ = preReq.GetRequestFields()
+	processingRegion := bifrost.turnProcessingRegion(ctx, provider)
 
 	return &RealtimeTurnHooks{
 		PostHookRunner: func(ctx *schemas.BifrostContext, result *schemas.BifrostResponse, err *schemas.BifrostError) (*schemas.BifrostResponse, *schemas.BifrostError) {
@@ -5706,9 +5722,11 @@ func (bifrost *Bifrost) RunRealtimeTurnPreHooks(ctx *schemas.BifrostContext, req
 			}
 			if result != nil {
 				result.PopulateExtraFields(requestType, provider, model, resolvedModel)
+				result.ApplyProcessingRegion(processingRegion)
 			}
 			if err != nil {
 				err.PopulateExtraFields(requestType, provider, model, resolvedModel)
+				err.ApplyProcessingRegion(processingRegion)
 			}
 			resp, bifrostErr := pipeline.RunPostLLMHooks(ctx, result, err, preCount)
 			drainAndAttachPluginLogs(ctx)
@@ -8664,9 +8682,14 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 		// selection error) still produce a populated RoutingInfo on the error —
 		// otherwise the post-retry populate at line ~6221 would clobber RoutingInfo
 		// to a zero value, leaving new consumers without provider/model context.
+		// The processing region is fixed by the provider's configuration, so every
+		// attempt on this provider carries the same one; a fallback runs on another
+		// provider's worker and reads its own.
+		processingRegion := schemas.ProviderProcessingRegion(provider)
 		attemptRoutingInfo := schemas.RoutingInfo{
-			Provider: provider.GetProviderKey(),
-			Model:    originalModelRequested,
+			Provider:         provider.GetProviderKey(),
+			Model:            originalModelRequested,
+			ProcessingRegion: processingRegion,
 		}
 		// The per-attempt closures overwrite this with BuildRoutingInfo, which already
 		// carries the caller's requested route. The pre-seed only survives when every
@@ -8730,6 +8753,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 				// alias while this attempt's provider goroutine is still emitting chunks.
 				attemptResolvedModel := resolvedModel
 				attemptRoutingInfo = schemas.BuildRoutingInfo(req.Context, provider.GetProviderKey(), originalModelRequested, k)
+				attemptRoutingInfo.ProcessingRegion = processingRegion
 				// Layer fallback identity here — the reliable write point. The orchestrator's
 				// post-hand-off ctx write (handleStreamRequest) races the streaming response's
 				// async per-chunk post-hooks, so set IsFallback/Primary on the per-attempt
@@ -8875,6 +8899,7 @@ func (bifrost *Bifrost) requestWorker(provider schemas.Provider, config *schemas
 				applyRawCaptureSignals(req.Context, config)
 				applyProviderProxySignal(req.Context, config)
 				attemptRoutingInfo = schemas.BuildRoutingInfo(req.Context, provider.GetProviderKey(), originalModelRequested, k)
+				attemptRoutingInfo.ProcessingRegion = processingRegion
 				if injectedTools != nil {
 					return bifrost.runInjectedTools(provider, config, req, k, injectedTools)
 				}

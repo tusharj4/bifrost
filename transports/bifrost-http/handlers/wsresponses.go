@@ -346,10 +346,11 @@ func (h *WSResponsesHandler) tryNativeWSUpstream(
 		proxyConfig = stored.Config.ProxyConfig
 	}
 
-	// Validate the pinned upstream matches the current request's provider/key.
+	// Validate the pinned upstream matches the current request's provider, key and endpoint: a
+	// connection dialed before a base URL change still points at the old host.
 	hasForwardedHeaders := hasWebSocketForwardedHeaders(ctx)
 	if upstream != nil && !upstream.IsClosed() &&
-		(upstream.Provider() != req.Provider || upstream.KeyID() != key.ID || hasForwardedHeaders) {
+		(upstream.Provider() != req.Provider || upstream.KeyID() != key.ID || upstream.Endpoint() != wsURL || hasForwardedHeaders) {
 		h.pool.Discard(upstream)
 		session.SetUpstream(nil)
 		upstream = nil
@@ -398,6 +399,8 @@ func (h *WSResponsesHandler) tryNativeWSUpstream(
 		ResponsesRequest: req,
 	}
 
+	// The upstream was dialed to wsURL, which wsProvider built.
+	recordUpstreamProcessingRegion(ctx, wsProvider)
 	hooks, preErr := h.client.RunStreamPreHooks(ctx, bifrostReq)
 	if preErr != nil {
 		writeWSBifrostError(session, preErr)
@@ -1197,4 +1200,12 @@ type simpleError struct {
 
 func (e *simpleError) Error() string {
 	return e.msg
+}
+
+// recordUpstreamProcessingRegion records on ctx the processing region of the upstream connection a
+// WebSocket or realtime turn is sent to, read from the provider instance that built the URL the
+// connection was dialed to. Turns are priced for that region even if the provider's configuration
+// changes while the connection stays open.
+func recordUpstreamProcessingRegion(ctx *schemas.BifrostContext, provider any) {
+	ctx.SetValue(schemas.BifrostContextKeyProcessingRegion, schemas.ProviderProcessingRegion(provider))
 }
