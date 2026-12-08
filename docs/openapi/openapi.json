@@ -169567,6 +169567,16 @@
             "minimum": 0,
             "description": "Anthropic data-residency multiplier applied when usage.inference_geo == \"us\"."
           },
+          "regional_processing_uplift_multiplier_us": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Multiplier on token and cache costs for requests served from the provider's US processing region, such as an OpenAI provider whose base_url is https://us.api.openai.com."
+          },
+          "regional_processing_uplift_multiplier_eu": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Multiplier on token and cache costs for requests served from the provider's EU processing region, such as an OpenAI provider whose base_url is https://eu.api.openai.com."
+          },
           "cost_per_request": {
             "type": "number",
             "minimum": 0,
