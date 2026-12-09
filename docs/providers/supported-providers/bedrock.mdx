@@ -515,6 +515,47 @@ Bifrost does not read the AWS SDK's `AWS_ENDPOINT_URL*` environment variables. R
 
 ---
 
+## Disable Store (optional)
+
+On Bedrock's OpenAI-compatible Responses API, `store` defaults to `true` unless the account's data retention mode is `none`, so responses are kept server-side. Clients on the Anthropic SDK or Chat Completions cannot send `store`. Turn on **Disable Store** to have Bifrost force `store=false` on every Responses API request sent through the OpenAI-compatible endpoints: the bedrock-runtime surface (keys with `use_openai_endpoints: true`) and the Mantle surface used for OpenAI-family models, overriding any `store` value the client sends.
+
+<Tabs>
+<Tab title="Web UI">
+
+Open the Bedrock provider, go to the **OpenAI Config** tab, turn on **Disable Store**, and click **Save Configuration**.
+
+</Tab>
+<Tab title="config.json">
+
+```json
+{
+  "providers": {
+    "bedrock": {
+      "keys": [
+        {
+          "name": "bedrock-key-1",
+          "models": ["*"],
+          "weight": 1.0,
+          "bedrock_key_config": {
+            "region": "us-east-1"
+          }
+        }
+      ],
+      "openai_config": {
+        "disable_store": true
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+Chat Completions requests are not changed: Bifrost does not send `store` on Bedrock chat requests unless the model's datasheet entry allows it. Converse and native Anthropic requests have no `store` parameter.
+
+---
+
 ## Beta Headers
 
 For Claude models on Bedrock, Bifrost validates `anthropic-beta` headers and drops unsupported headers from the request.
