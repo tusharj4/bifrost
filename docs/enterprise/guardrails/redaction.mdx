@@ -43,6 +43,8 @@ Noma Security uses **Noma-controlled, Bifrost-applied redaction**. The Runtime P
 
 Dash Security uses **provider-managed transformation**. A **Redact data** action in a Dash Interactions policy returns the masked prompt or response text, and Bifrost applies it to the request or response. Dash profiles do not expose Bifrost `action`, strategy, or mode settings. See [Dash Security](/integrations/guardrails/dash-security).
 
+Wingback uses **provider-managed transformation**. A **Mask** action in the protection group attached to your Wingback integration returns the masked prompt, response, or tool content, and Bifrost applies it to the request or response. Wingback profiles do not expose Bifrost `action`, strategy, or mode settings. See [Wingback](/integrations/guardrails/wingback).
+
 ## Actions
 
 The `action` field controls what happens when the provider finds sensitive text.
@@ -212,6 +214,7 @@ MCP-targeted rules continue to evaluate actual MCP execution arguments and resul
 - Check Point tool-call arguments are screened but are not rewritten from Check Point message-content spans. A flagged argument that cannot be mapped safely fails closed in `redact` mode.
 - Singulr tool-call arguments and tool-result content can be blocked but are never redacted.
 - Dash tool-call arguments can be blocked but are not redacted.
+- Wingback tool-call arguments in model responses can be blocked but are not redacted.
 - Noma tool-call arguments are masked by locating each flagged value in the raw arguments; a value that does not appear verbatim, for example because it is JSON-escaped, fails closed.
 - Input redaction cannot safely run together with raw-body passthrough transformations; Bifrost fails closed rather than forwarding an inconsistent payload.
 - If a request uses both input and output redaction, Bifrost carries replacements forward so raw log fields and exported trace content are redacted consistently.
