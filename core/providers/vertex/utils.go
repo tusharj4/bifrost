@@ -472,9 +472,25 @@ func isOpenAICompatPassthroughPath(path string) bool {
 	return strings.Contains(strings.ToLower(path), "/endpoints/openapi/")
 }
 
+// isPublisherOpenAIPassthroughPath reports whether a Vertex passthrough path targets a publisher's
+// OpenAI-compatible API (/publishers/{openai|meta}/v1/responses), which speaks OpenAI Responses shapes.
+func isPublisherOpenAIPassthroughPath(path string) bool {
+	if idx := strings.IndexByte(path, '?'); idx >= 0 {
+		path = path[:idx]
+	}
+	path = strings.ToLower(path)
+	idx := strings.Index(path, "/publishers/")
+	if idx < 0 {
+		return false
+	}
+	rest := path[idx+len("/publishers/"):]
+	slash := strings.IndexByte(rest, '/')
+	return slash > 0 && strings.HasPrefix(rest[slash:], "/v1/")
+}
+
 // PassthroughWireFormat reports which provider's wire shape a Vertex passthrough path speaks:
 // Anthropic for /publishers/anthropic/, Mistral (OpenAI chat shapes) for /publishers/mistralai/,
-// OpenAI for the /endpoints/openapi/ MaaS endpoint, and Gemini for everything else. Usage
+// OpenAI for the /endpoints/openapi/ MaaS endpoint and /publishers/{p}/v1/, and Gemini for everything else. Usage
 // extraction and passthrough log parsing both dispatch on this.
 func PassthroughWireFormat(path string) schemas.ModelProvider {
 	switch {
@@ -482,7 +498,7 @@ func PassthroughWireFormat(path string) schemas.ModelProvider {
 		return schemas.Anthropic
 	case isMistralPassthroughPath(path):
 		return schemas.Mistral
-	case isOpenAICompatPassthroughPath(path):
+	case isOpenAICompatPassthroughPath(path), isPublisherOpenAIPassthroughPath(path):
 		return schemas.OpenAI
 	}
 	return schemas.Gemini
