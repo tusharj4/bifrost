@@ -568,7 +568,8 @@
 		"openaiForm": {
 			"disableStore": "Tiendas deshabilitables",
 			"disableStoreHelp": "Con la API de Responses, store es true de forma predeterminada; cuando está activado, la respuesta generada se guarda para recuperarla después por API. OpenAI expone endpoints para recuperar y eliminar las respuestas almacenadas, así que los ID de respuesta pasan a ser objetos duraderos en el servidor, en lugar de ID de un solo uso.",
-			"disableStoreHelpFireworks": "Con la API Responses, store es true por defecto y, cuando está activado, la respuesta generada se almacena para consultarla después mediante la API. Desactiva store para fireworks."
+			"disableStoreHelpFireworks": "Con la API Responses, store es true por defecto y, cuando está activado, la respuesta generada se almacena para consultarla después mediante la API. Desactiva store para fireworks.",
+			"disableStoreHelpBedrock": "En Bedrock, la API Responses almacena las respuestas por defecto salvo que el modo de retención de datos sea none. Actívalo para enviar store=false en las solicitudes de Responses que pasan por los endpoints compatibles con OpenAI (Mantle, o bedrock-runtime con use_openai_endpoints)."
 		},
 		"governanceForm": {
 			"budgetLimitNumber": "El límite de presupuesto debe ser un número",

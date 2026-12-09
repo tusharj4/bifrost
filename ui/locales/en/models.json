@@ -568,7 +568,8 @@
 		"openaiForm": {
 			"disableStore": "Disable Store",
 			"disableStoreHelp": "With the Responses API, store defaults to true, and when it is on, the generated response is stored for later retrieval via API. OpenAI exposes endpoints to retrieve and delete stored responses, so your response IDs become durable server-side objects instead of one-shot IDs.",
-			"disableStoreHelpFireworks": "With the Responses API, store defaults to true, and when it is on, the generated response is stored for later retrieval via API. Turn off store for fireworks."
+			"disableStoreHelpFireworks": "With the Responses API, store defaults to true, and when it is on, the generated response is stored for later retrieval via API. Turn off store for fireworks.",
+			"disableStoreHelpBedrock": "On Bedrock, the Responses API stores responses by default unless the data retention mode is none. Turn this on to send store=false on Responses requests that go through the OpenAI-compatible endpoints (Mantle, or bedrock-runtime with use_openai_endpoints)."
 		},
 		"governanceForm": {
 			"budgetLimitNumber": "Budget limit must be a number",

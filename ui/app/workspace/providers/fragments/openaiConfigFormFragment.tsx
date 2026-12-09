@@ -22,7 +22,8 @@ export function OpenAIConfigFormFragment({ provider }: OpenAIConfigFormFragmentP
 	const dispatch = useAppDispatch();
 	const hasUpdateProviderAccess = useRbac(RbacResource.ModelProvider, RbacOperation.Update);
 	const [updateProvider, { isLoading: isUpdatingProvider }] = useUpdateProviderMutation();
-	const isFireworks = provider.name === "fireworks";
+	const isOpenAI = provider.name === "openai";
+	const isBedrock = provider.name === "bedrock" || provider.name === "bedrock_mantle";
 	const form = useForm<OpenAIConfigFormSchema, any, OpenAIConfigFormSchema>({
 		resolver: zodResolver(openaiConfigFormSchema) as Resolver<OpenAIConfigFormSchema, any, OpenAIConfigFormSchema>,
 		mode: "onChange",
@@ -52,11 +53,11 @@ export function OpenAIConfigFormFragment({ provider }: OpenAIConfigFormFragmentP
 		)
 			.unwrap()
 			.then(() => {
-				toast.success(isFireworks ? t("providers.configUpdated") : t("providers.openaiUpdated"));
+				toast.success(isOpenAI ? t("providers.openaiUpdated") : t("providers.configUpdated"));
 				form.reset(data);
 			})
 			.catch((err) => {
-				toast.error(isFireworks ? t("providers.failedUpdateConfig") : t("providers.failedUpdateOpenai"), {
+				toast.error(isOpenAI ? t("providers.failedUpdateOpenai") : t("providers.failedUpdateConfig"), {
 					description: getErrorMessage(err),
 				});
 			});
@@ -75,7 +76,11 @@ export function OpenAIConfigFormFragment({ provider }: OpenAIConfigFormFragmentP
 									<div className="space-y-0.5">
 										<FormLabel>{t("providers.openaiForm.disableStore")}</FormLabel>
 										<p className="text-muted-foreground text-xs">
-											{isFireworks ? t("providers.openaiForm.disableStoreHelpFireworks") : t("providers.openaiForm.disableStoreHelp")}
+											{isOpenAI
+												? t("providers.openaiForm.disableStoreHelp")
+												: isBedrock
+													? t("providers.openaiForm.disableStoreHelpBedrock")
+													: t("providers.openaiForm.disableStoreHelpFireworks")}
 										</p>
 									</div>
 									<FormControl>
@@ -103,7 +108,7 @@ export function OpenAIConfigFormFragment({ provider }: OpenAIConfigFormFragmentP
 						disabled={!form.formState.isDirty || !form.formState.isValid || !hasUpdateProviderAccess || isUpdatingProvider}
 						isLoading={isUpdatingProvider}
 					>
-						{isFireworks ? t("providers.saveConfig") : t("providers.saveOpenaiConfig")}
+						{isOpenAI ? t("providers.saveOpenaiConfig") : t("providers.saveConfig")}
 					</Button>
 				</div>
 			</form>
