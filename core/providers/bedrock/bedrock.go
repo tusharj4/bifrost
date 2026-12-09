@@ -1558,6 +1558,7 @@ func (provider *BedrockProvider) ChatCompletionStream(ctx *schemas.BifrostContex
 		}
 
 		streamState := NewBedrockStreamStateWithContext(ctx)
+		streamState.model = request.Model
 		var isAccumulatingStructuredOutput, sawCallerToolUse, usedStructuredOutputTool bool
 		var structuredOutputBuilder strings.Builder
 		var heldSO []heldConverseEvent      // events held from the first text until the turn shows whether bf_so_* answered
@@ -1906,7 +1907,7 @@ func (provider *BedrockProvider) Responses(ctx *schemas.BifrostContext, key sche
 
 	// Convert using the new response converter
 	convTracer, convHandle := providerUtils.StartResponseConvertorSpan(ctx)
-	bifrostResponse, err := bedrockResponse.ToBifrostResponsesResponse(ctx)
+	bifrostResponse, err := bedrockResponse.ToBifrostResponsesResponse(ctx, request.Model)
 	if err != nil {
 		if convTracer != nil {
 			convTracer.EndSpan(convHandle, schemas.SpanStatusError, err.Error())
