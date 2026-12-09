@@ -437,6 +437,11 @@ func TestConverseReasoningShape(t *testing.T) {
 		// so the caller would silently keep getting (and paying for) reasoning.
 		{"openai effort none", "global.openai.gpt-5.6-luna", effort("none"), "reasoning", map[string]any{"effort": "none"}},
 		{"grok effort none", "us.xai.grok-4.6", effort("none"), "reasoning", map[string]any{"effort": "none"}},
+		// Amazon Ergo takes the same block but cannot turn reasoning off and rejects "minimal".
+		{"ergo effort high", "global.amazon.ergo-1.0", effort("high"), "reasoning", map[string]any{"effort": "high"}},
+		{"ergo us profile effort max", "us.amazon.ergo-1.0", effort("max"), "reasoning", map[string]any{"effort": "max"}},
+		{"ergo effort minimal snaps to low", "global.amazon.ergo-1.0", effort("minimal"), "reasoning", map[string]any{"effort": "low"}},
+		{"ergo effort none sends nothing", "global.amazon.ergo-1.0", effort("none"), "", nil},
 		// Families whose reasoning Converse cannot express get nothing at all.
 		{"deepseek gets nothing", "us.deepseek.r1-v1:0", effort("high"), "", nil},
 		{"qwen gets nothing", "qwen.qwen3-32b-v1:0", effort("high"), "", nil},
@@ -466,6 +471,46 @@ func TestConverseReasoningShape(t *testing.T) {
 				if gotMap[k] != want {
 					t.Errorf("%s.%s = %v, want %v", tc.wantKey, k, gotMap[k], want)
 				}
+			}
+		})
+	}
+}
+
+// The chat route reaches the same Converse field as Responses.
+func TestConverseChatReasoningEffortErgo(t *testing.T) {
+	cases := []struct {
+		effort     string
+		wantEffort string // "" ⇒ no reasoning field
+	}{
+		{"high", "high"},
+		{"xhigh", "xhigh"},
+		{"minimal", "low"},
+		{"none", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.effort, func(t *testing.T) {
+			out, err := ToBedrockChatCompletionRequest(surfaceTestCtx(), &schemas.BifrostChatRequest{
+				Provider: schemas.Bedrock,
+				Model:    "global.amazon.ergo-1.0",
+				Input:    []schemas.ChatMessage{{Role: schemas.ChatMessageRoleUser, Content: &schemas.ChatMessageContent{ContentStr: schemas.Ptr("hi")}}},
+				Params:   &schemas.ChatParameters{Reasoning: &schemas.ChatReasoning{Effort: schemas.Ptr(tc.effort)}},
+			})
+			if err != nil {
+				t.Fatalf("convert: %v", err)
+			}
+			fields := map[string]any{}
+			if out.AdditionalModelRequestFields != nil {
+				fields = out.AdditionalModelRequestFields.ToMap()
+			}
+			got, ok := fields["reasoning"]
+			if tc.wantEffort == "" {
+				if ok {
+					t.Fatalf("expected no reasoning field, got %v", fields)
+				}
+				return
+			}
+			if m, _ := got.(map[string]any); m["effort"] != tc.wantEffort {
+				t.Errorf("effort = %v, want %q (fields %v)", got, tc.wantEffort, fields)
 			}
 		})
 	}

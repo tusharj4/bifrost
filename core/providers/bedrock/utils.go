@@ -3520,6 +3520,9 @@ var (
 	bedrockConverseGrokEffortLevels = &schemas.EffortControl{
 		Levels: []string{"none", "low", "medium", "high", "xhigh"},
 	}
+	bedrockConverseErgoEffortLevels = &schemas.EffortControl{
+		Levels: []string{"low", "medium", "high", "xhigh", "max"},
+	}
 )
 
 // converseReasoningEffortLevels returns the effort ladder for models that take
@@ -3529,8 +3532,8 @@ var (
 // Verified against bedrock-runtime: gpt-5.6 accepts only this shape and rejects
 // Nova's reasoningConfig outright, while Grok accepts every shape but honors
 // only this one — so the reasoningConfig sent today is silently ignored there
-// and a caller asking to disable reasoning still gets it. No other Converse
-// family surfaces reasoning at all: DeepSeek R1 fails on any
+// and a caller asking to disable reasoning still gets it. Amazon Ergo takes it too.
+// No other Converse family surfaces reasoning at all: DeepSeek R1 fails on any
 // additionalModelRequestFields, and DeepSeek V3.2, Qwen, GLM and Gemma accept
 // the field and ignore it. Their reasoning is only reachable on the
 // OpenAI-compatible mantle surface, so on Converse they get nothing.
@@ -3545,6 +3548,8 @@ func converseReasoningEffortLevels(ctx *schemas.BifrostContext, caps schemas.Mod
 		return bedrockConverseGrokEffortLevels, true
 	case schemas.IsOpenAIModelFamily(ctx, caps.Model()):
 		return bedrockConverseOpenAIEffortLevels, true
+	case schemas.IsAmazonErgoModel(caps.Model()):
+		return bedrockConverseErgoEffortLevels, true
 	}
 	return nil, false
 }
@@ -3605,8 +3610,13 @@ func converseAcceptsStopSequences(model string) bool {
 
 // setConverseReasoningEffort writes the OpenAI-shaped reasoning field, mapping
 // the requested effort onto a rung the model publishes.
+// A model that cannot turn reasoning off gets no field for "none" rather than a rejected value.
 func setConverseReasoningEffort(fields *schemas.OrderedMap, caps schemas.ModelCaps, levels *schemas.EffortControl, effort string) {
-	fields.Set("reasoning", map[string]any{"effort": caps.NormalizeReasoningEffort(effort, levels)})
+	effort = caps.NormalizeReasoningEffort(effort, levels)
+	if effort == schemas.ReasoningEffortNone && !caps.CanDisableReasoning(slices.Contains(caps.ReasoningEffortLevels(levels), schemas.ReasoningEffortNone)) {
+		return
+	}
+	fields.Set("reasoning", map[string]any{"effort": effort})
 }
 
 // clampMaxTokens raises maxTokens to the floor the model enforces on
