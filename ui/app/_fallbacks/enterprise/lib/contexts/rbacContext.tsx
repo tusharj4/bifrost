@@ -62,6 +62,7 @@ export enum RbacOperation {
 	Update = "Update",
 	Delete = "Delete",
 	Reveal = "Reveal",
+	ViewContent = "ViewContent",
 	Download = "Download",
 	CreateStandalone = "CreateStandalone",
 	ViewAs = "ViewAs",
